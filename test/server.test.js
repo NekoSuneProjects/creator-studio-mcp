@@ -17,7 +17,7 @@ async function tryEverything(transport, saves) {
   await client.connect(transport);
   try {
     const { tools } = await client.listTools(), call = (name, args = {}) => client.callTool({ name, arguments: args });
-    assert.deepEqual(tools.map(t => t.name).sort(), ['ask_user', 'check_for_updates', 'get_latest_screen', 'get_music_options', 'get_song_rules', 'get_studio_options', 'get_studio_rules', 'open_creator_studio', 'show_result', 'show_song', ...(saves ? ['save_settings'] : [])].sort());
+    assert.deepEqual(tools.map(t => t.name).sort(), ['ask_user', 'check_for_updates', 'find_vrchat_assets', 'get_latest_screen', 'get_music_options', 'get_song_rules', 'get_studio_options', 'get_studio_rules', 'open_creator_studio', 'read_vrchat_docs', 'show_result', 'show_song', ...(saves ? ['save_settings'] : [])].sort());
     assert.ok(tools.every(t => t.annotations.readOnlyHint || t.name === 'save_settings'));
     const uri = tools.find(t => t.name === 'open_creator_studio')._meta.ui.resourceUri;
     const [page] = (await client.readResource({ uri })).contents;
@@ -29,6 +29,8 @@ async function tryEverything(transport, saves) {
     assert.match((await call('open_creator_studio', { task: 'music.create' })).content[0].text, /Create a new song[\s\S]*Style:/);
     assert.match((await call('open_creator_studio', { studio: 'youtube' })).content[0].text, /YouTube Shorts[\s\S]*Analytics help/);
     assert.match((await call('get_studio_rules', { task: 'talk.repair' })).content[0].text, /### talk\.repair/);
+    assert.match((await call('find_vrchat_assets', { words: 'video player', github: false })).content[0].text, /ProTV[\s\S]*Packages\/dev\.architech\.protv/);
+    assert.match((await call('read_vrchat_docs', { words: 'udon product purchase' })).content[0].text, /economy\/sdk\/udon-documentation/);
     assert.match((await call('get_studio_options', { task: 'twitch.title', choices: { kind: 'VRChat' } })).content[0].text, /FullBodyTracking/);
     assert.equal((await call('ask_user', { question: 'A joke?', answers: ['Yes', 'No'] })).structuredContent.view, 'question');
     assert.equal((await call('show_result', { task: 'twitch.title', title: 'T', parts: [{ label: 'Tags', text: 'Two words', kind: 'twitch_tags' }] })).structuredContent.problems.length, 1);

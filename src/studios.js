@@ -1,6 +1,11 @@
 import { humanProblems } from './human.js';
 import { getForm, settle } from './options.js';
 import { BACKS, countEmotes, EDGES, emoteBrief, EMOTES, grid, LINES, MAX_EMOTES, MAX_MOVING, METHODS, PLACES as EMOTE_PLACES, SPEEDS, TYPES, WHO } from './emotes.js';
+import { creativity } from './creativity.js';
+import { MODEL, MODEL_SETTINGS } from './model-studio.js';
+import { VRCHAT_WARNING, WORLD_TASK } from './world-task.js';
+import { VFX_TASKS, VRCHAT_MORE } from './vfx-tasks.js';
+import { PACE, pace, UDON, UDON_SETTINGS } from './udon-studio.js';
 import { RANKS, rankText, STATS } from './vrchat.js';
 import { checkSrt, MORE, MORE_SETTINGS } from './more-studios.js';
 
@@ -98,8 +103,6 @@ function post(b, label, placeholder) {
 }
 
 // Bug Fix Studio
-const PACE = ['One step at a time', 'All steps at once'];
-const pace = b => b.chips('pace', 'How should it help?', PACE, { def: PACE[0] });
 const SYSTEMS = ['Windows', 'Linux', 'Mac', 'Phone', 'Website', 'Docker or Pterodactyl', 'Unity', 'Discord bot', 'A game', 'Something else'];
 function place(b) {
   b.section('Where'); b.chips('where', 'Where does it happen?', SYSTEMS, { optional: true }); const w = b.v.where;
@@ -176,6 +179,15 @@ export const STUDIOS = {
       }
       b.section('Look'); b.chips('look', 'Art style', LOOKS, { def: 'Chibi' }); b.chips('edge', 'Outline', Object.keys(EDGES), { def: 'Thick dark line' });
       b.chips('back', 'Background', Object.keys(BACKS), { def: 'See-through', hint: ['White', 'Green'].includes(b.v.back) ? 'Remove it before you upload.' : 'Some AIs can\'t do this. Then pick Green and cut it out.' }); finish(b); } },
+    redraw: { title: 'Redraw my drawing', note: 'Your sketch, in a new style', icon: 'pen', send: 'Redraw my drawing', form(b) {
+      b.info('attach', 'Add your drawing to the chat first. For paper, take a flat photo in good light.');
+      b.chips('from', 'Where did you draw it?', ['On paper', 'In a drawing app', 'As a 3D model'], { def: 'On paper', hint: b.v.from === 'As a 3D model' ? 'Add a screenshot. If it is from Sketchfab and not yours, check its licence.' : '' });
+      b.chips('look', 'New art style', LOOKS, { def: 'Bright anime' }); creativity(b, 30);
+      b.section('Changes'); b.multi('changes', 'What should change?', ['Background', 'How I look', 'Outfit', 'Colours', 'Light and mood', 'More details', 'Fix hands and faces'], 7, { hint: 'The layout and pose stay the same.' }); const has = x => b.v.changes.includes(x);
+      if (has('Background')) b.text('background', 'New background', { placeholder: 'Neon city at night' });
+      if (has('How I look')) b.text('me', 'How should you look?', { placeholder: 'Cat ears, silver hair. Or add a second picture' });
+      if (has('Outfit')) b.text('outfit', 'New outfit', { placeholder: 'Black hoodie' }); if (has('Colours')) b.multi('colours', 'New colours', COLOURS, 3);
+      b.text('keep', 'What must stay the same?', { placeholder: 'The words, the dog on the left' }); b.chips('versions', 'Show me', ['One picture', 'Three, from small to big changes'], { def: 'One picture' }); finish(b); } },
     change: { title: 'Change a picture', note: 'New style, background or colours', icon: 'wand', send: 'Change my picture', form(b) {
       b.info('attach', 'Add your picture to the chat first. Then press the button.');
       b.multi('changes', 'What should change?', ['Art style', 'Background', 'Colours', 'Clean up mistakes', 'Remove text', 'Add text', 'New shape'], 4, { need: 'Pick what should change.' });
@@ -213,7 +225,8 @@ export const STUDIOS = {
     loop: { title: 'Visualiser loop', note: 'Moving background for a song', icon: 'refresh', send: 'Write my loop', form(b) {
       about(b, 'What should it show?', 'A cosy room, rain on the window…'); b.chips('look', 'Look', LOOKS, { def: 'Dark anime' }); shots(b); } },
   } },
-  vrchat: { title: 'VRChat Studio', note: 'Avatars, worlds, events and Unity help.', icon: 'headset', tasks: {
+  vrchat: { title: 'VRChat Studio', note: 'Avatars, worlds, shaders, lasers and Unity help.', icon: 'headset', warn: VRCHAT_WARNING, items: ['build', 'video', 'audio', 'parts', 'rank', 'avatar', 'world', 'shader', 'vfx', 'screen', 'udon.feature', 'udon.menu', 'sell', 'publish', 'docs', 'help', 'event', 'group'], tasks: {
+    ...WORLD_TASK, ...VFX_TASKS, ...VRCHAT_MORE,
     rank: { title: 'Avatar rank check', note: 'Why is it Very Poor?', icon: 'chart', send: 'Help me improve it', form(b) {
       b.chips('platform', 'For', ['PC', 'Quest'], { def: 'PC', hint: b.v.platform === 'Quest' ? 'Quest limits also count for phones.' : '' });
       for (const [id, s] of Object.entries(STATS)) b.text(id, s.name, { placeholder: 'From the VRChat SDK' });
@@ -386,11 +399,13 @@ export const STUDIOS = {
     email: { title: 'Email', note: 'Subject and message', icon: 'mail', send: 'Write my email', form(b) { about(b, 'What is the email about?', 'Ask a label to listen to my song'); b.text('to', 'Who is it for?'); b.chips('hook', 'Style', ['Friendly', 'Professional', 'Short and clear'], { def: 'Professional' }); } },
   } },
   ...MORE,
+  model: MODEL,
+  udon: { ...UDON, warn: VRCHAT_WARNING },
   settings: { title: 'Settings', note: 'Your names, reading size, and each studio.', icon: 'gear' },
 };
 
 /** The main menu in groups, so a long list is easier to read. */
-export const GROUPS = { Create: ['music', 'image', 'video', 'subtitle', 'vrchat'], Post: ['release', 'youtube', 'twitch', 'discord', 'notify', 'shop'], Words: ['talk', 'grammar', 'read'], Build: ['code', 'fix', 'reverse'], Everyday: ['planner', 'safety', 'settings'] };
+export const GROUPS = { Create: ['music', 'image', 'video', 'model', 'vrchat', 'subtitle'], Post: ['release', 'youtube', 'twitch', 'discord', 'notify', 'shop'], Words: ['talk', 'grammar', 'read'], Build: ['code', 'udon', 'fix', 'reverse'], Everyday: ['planner', 'safety', 'settings'] };
 
 const MUSIC_KEYS = STUDIOS.music.items.filter(k => k.startsWith('music.'));
 /** Cards in one studio, as full keys such as "youtube.upload". */
@@ -425,6 +440,8 @@ export const SETTINGS = {
   reverse: { title: 'Reverse', form(b) { b.section('New projects'); b.chips('target', 'Turn it into', TARGETS, start); b.chips('language', 'Build it with', BUILD, start); } },
   notify: { title: 'Notifications', form(b) { b.section('New posts'); b.multi('places', 'Where do you post?', PLACES, 8); b.text('link', 'Your main link', { placeholder: 'https://…' }); b.chips('emoji', 'Emoji', ['None', 'A few', 'Lots'], start); } },
   ...MORE_SETTINGS,
+  model: MODEL_SETTINGS,
+  udon: UDON_SETTINGS,
 };
 const MUSIC_IDS = ['artist', 'music_ai', 'other_ai', 'plan'];
 /** One settings page as a form. */
@@ -523,6 +540,6 @@ export function checkResult({ task = '', title = '', parts = [], notes = [], emo
     if (/_title$/.test(kind) && /[a-z]/i.test(text) && text.length > 12 && text === text.toUpperCase()) say('All capitals looks like spam. Use capitals for one word at most.');
     if (kind === 'instagram' && (text.match(/#[\p{L}\p{N}_]+/gu) || []).length > 5) say('Instagram allows 5 hashtags.');
   }
-  if (/^(talk|grammar|fix|read|planner|safety)\./.test(task)) notes.forEach(n => { if (n.trim().split(/\s+/).length > 15) out.push(`Make this note shorter, 15 words at most: "${n}"`); });
+  if (/^(talk|grammar|fix|read|planner|safety|udon)\./.test(task)) notes.forEach(n => { if (n.trim().split(/\s+/).length > 15) out.push(`Make this note shorter, 15 words at most: "${n}"`); });
   return [...new Set(out)];
 }

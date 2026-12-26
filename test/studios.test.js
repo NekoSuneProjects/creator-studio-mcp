@@ -130,3 +130,52 @@ test('the emote maker writes a full brief', async () => {
   assert.ok(field('image.emotes', startValues('image.emotes', { image: { who: 'No character' } }), 'attach'));
   for (let n = 1; n <= 12; n++) { const g = grid(n); assert.ok(g.columns * g.rows >= n && g.columns * (g.rows - 1) < n); }
 });
+test('3D: guns, castles and stages are PC only, and parts can come off', async () => {
+  const { MODELS } = await import('../src/model-studio.js'), has = (v, id) => !!field('model.build', v, id);
+  for (const kind of ['Gun or weapon', 'Castle or building', 'Stage']) { assert.ok(has({ kind, platform: 'PC and Quest' }, 'pc'), kind); assert.ok(!has({ kind }, 'platform')); assert.match(buildTaskRequest('model.build', { kind, idea: 'x' }), /PC only/); assert.ok(has({ kind, where: 'VRChat avatar', platform: 'PC and Quest' }, 'shader'), kind); }
+  assert.ok(has({ kind: 'Small prop' }, 'platform')); assert.ok(has({ kind: 'Small prop', platform: 'PC and Quest', where: 'VRChat avatar' }, 'mobile'));
+  assert.ok(Object.keys(MODELS).length >= 24); for (const [kind, m] of Object.entries(MODELS)) { assert.ok(m.parts.length && m.moves.length && m.eg && m.size[0] < m.size[1], kind); assert.equal(field('model.build', { kind }, 'kind').value, kind); assert.equal(has({ kind }, 'pc'), !!m.pc, kind); }
+  assert.equal(getTaskForm('model.build', { kind: 'Something else', idea: 'x' }).ready, false); assert.equal(getTaskForm('model.build', { kind: 'Something else', other: 'chess set', idea: 'x' }).ready, true); assert.ok(!has({}, 'off')); assert.ok(has({ parts: ['Scope'] }, 'off')); assert.ok(has({ more_parts: 'wings' }, 'off'));
+  assert.equal(getTaskForm('model.parts', { idea: 'x' }).ready, false); assert.equal(getTaskForm('model.parts', { idea: 'x', moves: ['Reload'] }).ready, true); assert.match(getStudioRules('model.parts'), /Socket_<part>/);
+});
+test('redrawing keeps the layout and has a creativity slider', () => {
+  assert.equal(field('image.redraw', { creative: 5 }, 'creative').value, 10); assert.match(field('image.redraw', { creative: 20 }, 'level').value, /Almost the same/); assert.match(field('image.redraw', { creative: 100 }, 'level').value, /Big changes/);
+  assert.match(buildTaskRequest('image.redraw', {}), /picture is in this chat/); assert.ok(field('image.redraw', { changes: ['How I look'] }, 'me')); assert.match(getStudioRules('image.redraw'), /Always keep: the layout/);
+});
+test('Udon: avatar menus show their size, and forms ask for the right things', async () => {
+  const { menuCost } = await import('../src/udon-studio.js');
+  assert.deepEqual(menuCost({ switches: 6, sliders: 1, outfits: 4 }), { bits: 17, pages: 2, controls: 11 }); assert.equal(menuCost({ switches: 8, sliders: 0, outfits: 0 }).pages, 1); assert.equal(menuCost({ switches: 9, sliders: 0, outfits: 0 }).pages, 2); assert.equal(menuCost({ switches: 15, sliders: 0, outfits: 0 }).pages, 2); assert.equal(menuCost({ switches: 16, sliders: 0, outfits: 0 }).pages, 3); assert.equal(menuCost({ switches: 0, sliders: 0, outfits: 4 }).bits, 3);
+  const avatar = { place: 'Round menu on my avatar', has: ['Outfits'] }; assert.equal(getTaskForm('udon.menu', avatar).ready, true); assert.ok(getTaskForm('udon.menu', { ...avatar, switches: 64, sliders: 16, outfits: 32 }).ready); assert.match(buildTaskRequest('udon.menu', avatar), /Menu size: 11 controls, 2 pages/); assert.ok(!field('udon.menu', {}, 'cost'));
+  assert.equal(getTaskForm('udon.fix', {}).ready, false); assert.equal(getTaskForm('udon.check', { script: 'x' }).ready, true); assert.match(getStudioRules('udon.fix'), /RequestSerialization/);
+});
+test('VRChat docs: finds pages, and only reads pages on the list', async () => {
+  const { findPages, pageOf, PAGES, readPage } = await import('../src/vrchat-docs.js'); assert.ok(PAGES.length > 250); const first = w => findPages(w).slice(0, 4).map(p => p.page);
+  assert.ok(first('udon product events').some(p => p.startsWith('economy/sdk'))); assert.ok(first('ai usage disclosure').includes('worlds/ai-usage-disclosure')); assert.ok(first('save player data score').some(p => p.includes('persistence'))); assert.deepEqual(findPages('zzqqxx'), []);
+  assert.equal(pageOf('https://creators.vrchat.com/economy/sdk/udon-documentation/').title, 'Udon Documentation'); assert.ok(pageOf('https://creators.vrchat.com/worlds/')); assert.equal(pageOf('https://example.com/x'), undefined); assert.equal(pageOf('../../package.json'), undefined);
+  const asked = [], get = async url => { asked.push(url); return new Response(`---\ntitle: x\n---\nimport a from 'b'\n# Hi\n${'word '.repeat(5000)}`); }, a = await readPage('worlds/items', 1, get), b = await readPage('worlds/items', 99, get);
+  assert.match(asked[0], /^https:\/\/raw\.githubusercontent\.com\/vrchat-community\/creator-docs\/main\/Docs\/docs\/worlds\/items\.md$/); assert.equal(asked.length, 1); assert.ok(a.text.startsWith('# Hi') && a.parts === 3 && b.part === 3); assert.ok((await readPage('worlds/layers', 1, async () => { throw new Error('down'); })).failed);
+});
+test('VRChat: honest AI answer, safe effects', () => {
+  assert.equal(getTaskForm('vrchat.publish', { ai: ['No AI at all', 'Scripts or shaders'] }).ready, false); assert.equal(getTaskForm('vrchat.publish', { ai: ['Scripts or shaders'] }).ready, true); assert.ok(!field('vrchat.publish', { kind: 'Avatar' }, 'ai'));
+  assert.equal(field('vrchat.sell', { time: 'For some time', price: 90000 }, 'price').value, 10000); assert.ok(field('vrchat.vfx', {}, 'charge') && field('vrchat.vfx', {}, 'laser') && !field('vrchat.vfx', { kind: 'Only a laser' }, 'charge')); assert.ok(field('vrchat.screen', { effects: ['Shake'] }, 'sick')); assert.match(buildTaskRequest('vrchat.screen', { effects: ['Shake'] }), /PC only/);
+  assert.match(getStudioRules('vrchat.publish'), /Never help hide it/);
+});
+test('VRChat: warning always there, worlds use what is installed', async () => {
+  const { missingAddons } = await import('../src/world-task.js'); for (const id of ['vrchat', 'udon']) { assert.match(STUDIOS[id].warn, /by hand and by yourself/); assert.match(getStudioRules(`${id}.${Object.keys(STUDIOS[id].tasks)[0]}`), /make the real one by hand/); }
+  assert.deepEqual(missingAddons(['Mirror', 'Lights follow the music'], []), ['Lights follow the music needs AudioLink']); assert.deepEqual(missingAddons(['Lights follow the music', 'Screen lights up the room'], ['AudioLink', 'LTCGI']), []);
+  assert.ok(field('vrchat.build', { look: 'I will tick them', features: ['Moving stage lights'] }, 'missing')); assert.ok(!field('vrchat.build', { features: ['Moving stage lights'] }, 'missing')); assert.match(getStudioRules('vrchat.build'), /Only use what is installed/);
+});
+test('VRChat parts: the scan knows the whole list, unsafe things stay out', async () => {
+  const { ASSETS, findAssets, isSafe, searchGitHub } = await import('../src/vrchat-assets.js'), { readFileSync } = await import('node:fs'), cs = readFileSync(new URL('../examples/unity/Editor/ProjectScan.cs', import.meta.url), 'utf8');
+  for (const a of ASSETS) { assert.ok(cs.includes(`"${a.kind}|${a.name}|${a.mark}"`), a.name); assert.match(a.url, /^https:\/\//); assert.ok(isSafe({ full_name: a.name, description: a.good }), a.name); }
+  assert.ok(findAssets('', 'Video player').length >= 10); assert.equal(findAssets('pool table')[0].kind, 'Game'); assert.ok(findAssets('stage lights').some(a => a.name === 'VR Stage Lighting'));
+  for (const bad of ['x/VRCSDK-Patcher', 'x/Avatar-Ripper', 'x/udon-decompiler', 'x/VRC-TokenStealer', 'x/cheat_menu', 'x/VRC-UdonBlocker', 'x/VRChatAutoFishing', 'x/fishing-bot']) assert.ok(!isSafe({ full_name: bad }), bad); assert.ok(!isSafe({ full_name: 'a/b', description: 'disable upload limits' }));
+  const row = (full_name, description) => ({ full_name, description, html_url: `https://github.com/${full_name}`, stargazers_count: 5, pushed_at: '2026-01-01T00:00:00Z' }); let asked = '';
+  const got = await searchGitHub('fishing game', async url => { asked = url; return Response.json({ items: [row('a/fish', 'Fishing'), row('b/fish-hack', 'Fishing cheat'), row('JLChnToZ/VVMW', '')] }); });
+  assert.deepEqual(got.map(r => r.name), ['a/fish']); assert.match(asked, /^https:\/\/api\.github\.com\/search/); assert.equal(await searchGitHub('zither', async () => new Response('', { status: 403 })), undefined);
+  assert.equal(getTaskForm('vrchat.parts', {}).ready, false); assert.equal(getTaskForm('vrchat.parts', { other: 'Mahjong' }).ready, true); assert.ok(field('vrchat.audio', { audiolink: 'No' }, 'get')); assert.match(getStudioRules('vrchat.video'), /Scan first/);
+});
+test('every menu picture exists', async () => {
+  const { readFileSync } = await import('node:fs'), ui = readFileSync(new URL('../ui/studio.js', import.meta.url), 'utf8'), icons = ui.slice(ui.indexOf('const ICONS'), ui.indexOf('\n};', ui.indexOf('const ICONS')));
+  for (const [id, s] of Object.entries(STUDIOS)) for (const x of [s, ...Object.values(s.tasks || {})]) assert.match(icons, new RegExp(`\\b${x.icon}: '`), `${id}: ${x.title} needs icon ${x.icon}`);
+});

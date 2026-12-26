@@ -35,6 +35,8 @@ export const TOOLS = [
   ['ask_user', 'Asks one short question with answers to tap'],
   ['get_song_rules', 'Writing rules for a genre, music AI and plan'],
   ['get_studio_rules', 'Writing rules for any other task'],
+  ['find_vrchat_assets', 'Finds video players, music lights, games and tools for VRChat worlds'],
+  ['read_vrchat_docs', 'Finds and reads VRChat\'s official creator pages'],
   ['get_music_options', 'Song choices as text'],
   ['get_studio_options', 'Choices for any other task as text'],
   ['check_for_updates', 'Looks for newer song rules'],

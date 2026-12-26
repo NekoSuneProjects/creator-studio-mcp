@@ -5,9 +5,10 @@ Clickable menus for creators, inside ChatGPT, Claude and other apps that support
 | Studio | What it helps with |
 |---|---|
 | Music | New songs, fixes, remixes and style tags for Suno, Udio, Constants and others |
-| Image | Thumbnails, album covers, character art, Twitch and Discord emotes, banners, stream screens |
+| Image | Thumbnails, album covers, character art, Twitch and Discord emotes, your drawings in a new style, banners, stream screens |
 | Video | Music videos, AI clips, animations, lyric videos, storyboards |
-| VRChat | Avatar rank check, avatar and world pages, events, Unity and Blender help |
+| 3D | Weapons, buildings, stages, vehicles, creatures, clothes, props and more as FBX for Unity, with parts that move and come off. Building needs Claude Code or Codex with Blender. Example: `examples/gothic_gun.py` |
+| VRChat | Build a world, add a video player, music lights, find ready-made parts, avatar rank check, avatar and world pages, shaders, lasers and particles, screen effects, events, Unity help. Examples: `examples/unity` |
 | YouTube | Uploads, Shorts, live streams, current videos, playlists, analytics |
 | Twitch | Titles, tags, go-live alerts, clip names, channel page |
 | Discord | Server setup, rules, welcomes, events, mod replies, bots |
@@ -20,10 +21,13 @@ Clickable menus for creators, inside ChatGPT, Claude and other apps that support
 | Planner | Big jobs in small steps, and what to do next |
 | Safety | Scam and sponsor checks, and what to do if you clicked |
 | Code | App plans, build prompts and code explained |
+| Udon | VRChat world scripts: fixes, features, menus, avatar menus and Unity editor tools |
 | Bug Fix | Errors, logs and bug reports, one step at a time |
 | Reverse Engineer | Turning an Android app into a PC app, server or Docker web app, and bringing back dead games |
 | Notifications | Posts and emails for new songs, videos and streams |
 | Settings | Artist name, text size, short answers, and starting choices for each studio |
+
+> **VRChat and AI:** please don't abuse AI for VRChat. Make your work by hand and by yourself. The VRChat and Udon studios are for learning and first steps only. Many people in VRChat hate AI-made content, so we recommend you don't use it for anything you publish.
 
 It writes words and prompts for you to copy. It doesn't make songs or videos, post, send or upload. Pictures are made by your AI, if it can.
 
@@ -136,6 +140,8 @@ It needs an AI that can open files, such as Claude Code or Codex.
 | `show_result` | Shows finished text with Copy and Read aloud buttons, and checks its length and style |
 | `ask_user` | Asks one short question with answers to tap |
 | `get_studio_rules` | Gives the AI the rules for one task |
+| `find_vrchat_assets` | Finds video players, AudioLink lights, games and tools for VRChat worlds. The list is `knowledge/vrchat-assets.json` |
+| `read_vrchat_docs` | Finds a page in VRChat's official creator docs and reads the newest version |
 | `get_studio_options` | The choices for one task as text |
 | `show_song` | Shows a finished song with copy buttons, and checks it for mistakes |
 | `get_song_rules` | Gives the AI the rules for that style, music AI and plan |
@@ -153,7 +159,7 @@ It needs an AI that can open files, such as Claude Code or Codex.
 |---|---|
 | Music AIs, plans and limits | `src/providers.js` |
 | Styles, speeds, menu choices, and what changes what | `src/options.js` |
-| All other studios and their choices | `src/studios.js`, `src/more-studios.js` |
+| All other studios and their choices | `src/studios.js`, `src/more-studios.js`, `src/model-studio.js`, `src/udon-studio.js` |
 | Their writing rules | `knowledge/studios.md` |
 | Song rules | `knowledge/SKILL.md` |
 | The check for AI-sounding text | `src/human.js` |

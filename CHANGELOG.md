@@ -2,6 +2,20 @@
 
 Short lines in plain words. People see these inside the studio after an update, so add yours at the top.
 
+## 3.3.0
+- New Redraw my drawing: turn a sketch into anime and keep the same layout.
+- New 3D Studio: weapons, buildings, stages, cars, pets, clothes, props and more.
+- New Udon Studio: fix VRChat scripts, build world features, menus and Unity tools.
+- New Build a world: it looks at what your Unity has, like AudioLink, and only uses that.
+- Add a video player: it looks for ProTV, VizVid and others in your project first.
+- Music lights for clubs and stages with AudioLink, and a finder for games and world tools.
+- VRChat and Udon Studio now remind you to make your real work by hand, not with AI.
+- VRChat Studio can build shaders, lasers, charges, particles and screen effects.
+- The AI can now read all of VRChat's official creator pages, always the newest version.
+- Also for VRChat: plan a shop in your world, and check your upload before you publish.
+- Parts can move, come off and clip back on, for animations and add-ons.
+- A creativity slider from 10% to 100% for drawings and 3D models.
+
 ## 3.2.0
 - New Emote maker in Image Studio, for Twitch emotes, Discord emoji and stickers.
 - Pick from 18 ready emotes or write your own. It copies the look from your own picture.
