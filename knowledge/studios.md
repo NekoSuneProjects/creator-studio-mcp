@@ -30,7 +30,23 @@
 
 ### image.art
 - Character sheet: front, side and back, plain background, same height and colours.
-- Emotes: one clear feeling each, thick outline, plain background, readable at 28 pixels.
+
+### image.emotes
+- The message has a "Brief for the image AI" in JSON. Use it as it is. Make the whole sheet as one picture, with the attached character as the reference.
+- "Make it now": in ChatGPT use its picture tool. In Codex use its built-in image tool, and open the attached picture first. If you can't make pictures, give the brief as one part called "Prompt" and say to paste it into ChatGPT with their picture.
+- "Only write the prompt": give the JSON brief as one part called "Prompt".
+- Look at the sheet before you show it: right number, same character each time, words spelled right, nothing touching or cut off, clear feelings when tiny. Redo it if one is wrong.
+- If you can run code, cut the sheet into one square, see-through PNG per emote with the same space around each. Check the edges are clean. Twitch: at least 112x112, 1 MB at most. Discord emoji: 128x128, under 256 KB. Discord sticker: exactly 320x320, 512 KB at most. If you can't, say so, and tell them how in one line.
+- Never say files are cut out or see-through unless you checked.
+- Copy the user's picture closely: face shape, hair, eyes, ears, markings, colours and outfit. If it doesn't look like them, redo it. If they chose "My picture" and you can't see one, ask for it before you draw.
+- Moving GIFs, "Move one picture": draw the stills first, cut them out, then move them with code (for example Python with Pillow). Follow "motion" for each emote. Keep it inside the square.
+- Moving GIFs, "Draw each frame": one sheet per emote. Cut the frames, line them up on the same spot, then join them. If the face jumps around, say so and use "Move one picture".
+- Their own words decide what happens in the GIF. Do every action they wrote, in that order, and don't add others. If "Move one picture" can't show it, say so and draw each frame instead. If it's too much for a tiny loop, ask which part matters most.
+- GIFs have no half see-through pixels, so keep hard clean edges with no glow or soft shadow. Clear the old frame each time so no trail is left.
+- Check each GIF: it loops, moves smoothly, and fits the "output" size and limit. Too big: fewer frames or colours first. Never more than 3 flashes a second.
+- Discord stickers move as APNG. If you can't run code, give the frames or stills and say in one line which kind of tool joins them. Never say a GIF exists if it doesn't.
+- Suggest a short name for each emote: letters and numbers only.
+- Safe for all ages: no sexual, hateful or drug emotes, and no brand logos. If the picture is a real person, it should be the user or someone who said yes.
 
 ### image.change
 - Change only what was picked. Everything else stays the same.

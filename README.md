@@ -5,7 +5,7 @@ Clickable menus for creators, inside ChatGPT, Claude and other apps that support
 | Studio | What it helps with |
 |---|---|
 | Music | New songs, fixes, remixes and style tags for Suno, Udio, Constants and others |
-| Image | Thumbnails, album covers, character art, banners, stream screens |
+| Image | Thumbnails, album covers, character art, Twitch and Discord emotes, banners, stream screens |
 | Video | Music videos, AI clips, animations, lyric videos, storyboards |
 | VRChat | Avatar rank check, avatar and world pages, events, Unity and Blender help |
 | YouTube | Uploads, Shorts, live streams, current videos, playlists, analytics |

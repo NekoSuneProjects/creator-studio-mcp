@@ -1,6 +1,6 @@
 {
   "name": "creator-studio-mcp",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "description": "Creator Studio as an MCP server: clickable menus for songs, pictures, videos, YouTube, Twitch and communication in ChatGPT, Claude and other MCP apps.",
   "main": "src/main.js",
   "scripts": {

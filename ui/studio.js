@@ -10,7 +10,7 @@ import { aboutMe, AGREEMENT, buildTaskRequest, formSummary, getTaskForm, GROUPS,
 // alone: this is the offline file, opened without an AI app around it.
 const BUILD = '__BUILD__', carried = window.creatorStudio, alone = 'offline' in document.documentElement.dataset;
 const main = document.getElementById('app'), status = document.getElementById('status'), bar = document.getElementById('bar');
-const app = carried?.app || new App({ name: 'Creator Studio', version: '3.1.1' });
+const app = carried?.app || new App({ name: 'Creator Studio', version: '3.2.0' });
 // state: the song form. work: what the user picked in every other form, by task key. prefs: settings, by page.
 // studio and key: what is open. page: which settings page. keeps: the server can save settings on this computer.
 let state = settle({}), work = {}, prefs = {}, screen = 'home', studio, key, page_ = 'general', keeps = false, shown, version = '', timer, saver;
@@ -21,6 +21,7 @@ const ICONS = {
   music: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
   terminal: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM7 9l3 3-3 3M13 15h4', rocket: 'M12 3c4 2 5 6 5 9l-2 4H9l-2-4c0-3 1-7 5-9ZM12 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM7 12l-3 4 4 0M17 12l3 4-4 0M12 19v2', book: 'M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2ZM12 6v14', flag: 'M5 21V4M5 4h13l-3 4 3 4H5',
   tag: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9ZM8 8h.01', shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6ZM9 12l2 2 4-4', caption: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM7 12h4M14 12h3M7 15h2M12 15h5',
+  smile: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.5 9.5h.01M15.5 9.5h.01M8 14c1 1.5 2.4 2.2 4 2.2s3-.7 4-2.2',
   hash: 'M9 3 7 21M17 3l-2 18M4 8.5h17M3 15.5h17', bug: 'M8 8a4 4 0 0 1 8 0M7 8h10v6a5 5 0 0 1-10 0ZM12 8v11M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 20l3.5-3M20 20l-3.5-3', headset: 'M4 7h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-2.5-3h-3L8 17H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM7 11h.01M17 11h.01',
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z', wave: 'M2 10v4M7 6v12M12 3v18M17 7v10M22 10v4',
   sliders: 'M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4M14 4v4M6 10v4M12 16v4',
@@ -261,6 +262,7 @@ function drawResult() {
   studio = id;
   const asks = ['talk', 'grammar'].includes(id) ? [['Shorter', 'Make it shorter.'], ['Kinder', 'Make it kinder.'], ['More like me', 'Make it sound more like how I talk.'], ['Not what I mean', 'That is not what I mean. Ask me one small question with ask_user.']]
     : id === 'fix' && r.task !== 'fix.report' || r.task === 'vrchat.help' ? [['It worked', 'It worked. What is the next step, if there is one?'], ['Did not work', 'That did not work. Ask me what I see now with ask_user.'], ['I don\'t get it', 'I do not understand that step. Explain it in smaller words.']]
+    : r.task === 'image.emotes' ? [['Fix one emote', 'One emote is wrong. Ask me which one and why with ask_user, then change only that one.'], ['More emotes', 'Give me more emotes with the same character and style. Ask me which ones with ask_user.'], ['Cut them out', 'Cut the sheet into one see-through PNG per emote, if you can run code. If not, tell me how in small steps.'], ['Make them move', 'Turn these emotes into looping GIFs with a small movement, if you can run code. If not, tell me how in small steps.']]
     : id === 'planner' ? [['What do I do next?', 'I am done with that. What do I do next? One step only.'], ['Smaller steps', 'Make the steps smaller.'], ['I am stuck', 'I am stuck on this step. Help me start.']]
     : id === 'read' ? [['Shorter', 'Make it shorter.'], ['Smaller words', 'Use smaller words.'], ['Help me reply', 'Help me write a short reply to it. Use get_studio_rules with task talk.reply.']]
     : id === 'safety' ? [['I already clicked', 'I already clicked it or answered. Use get_studio_rules with task safety.clicked and tell me what to do first.'], ['How do I check?', 'How can I check it safely? Small steps.'], ['Smaller words', 'Use smaller words.']]

@@ -1,5 +1,6 @@
 import { humanProblems } from './human.js';
 import { getForm, settle } from './options.js';
+import { BACKS, countEmotes, EDGES, emoteBrief, EMOTES, grid, LINES, MAX_EMOTES, MAX_MOVING, METHODS, PLACES as EMOTE_PLACES, SPEEDS, TYPES, WHO } from './emotes.js';
 import { RANKS, rankText, STATS } from './vrchat.js';
 import { checkSrt, MORE, MORE_SETTINGS } from './more-studios.js';
 
@@ -150,11 +151,31 @@ export const STUDIOS = {
       picture(b, { idea: 'What is the song about?', example: 'The story, or paste the lyrics' });
       b.multi('more', 'Make a matching set?', ['YouTube thumbnail', 'Video background'], 2); finish(b); } },
     art: { title: 'Character art', note: 'Anime, VTuber and game characters', icon: 'star', send: 'Make my picture', form(b) {
-      b.chips('kind', 'What kind?', ['One picture', 'Character sheet', 'Emotes', 'Wallpaper'], { def: 'One picture' });
-      if (b.v.kind === 'Emotes') b.multi('emotes', 'Which emotes?', ['Happy', 'Laugh', 'Love', 'Sad', 'Angry', 'Hype', 'Sleepy', 'Shock'], 6);
+      b.chips('kind', 'What kind?', ['One picture', 'Character sheet', 'Wallpaper'], { def: 'One picture' });
       if (b.v.kind === 'One picture') b.chips('shape', 'Shape', SHAPES, { def: SHAPES[2] });
       if (b.v.kind === 'Wallpaper') b.chips('screen', 'For', ['Computer', 'Phone'], { def: 'Computer' });
       picture(b, { example: 'My character singing on stage…' }); finish(b); } },
+    emotes: { title: 'Emote maker', note: 'Twitch and Discord, still or GIF', icon: 'smile', send: 'Make my emotes', brief: emoteBrief, form(b) {
+      b.chips('place', 'For', Object.keys(EMOTE_PLACES), { def: 'Twitch' }); b.chips('type', 'What kind?', TYPES, { def: TYPES[0] }); const moving = b.v.type === TYPES[1], most = moving ? MAX_MOVING : MAX_EMOTES;
+      b.info('size', EMOTE_PLACES[b.v.place][moving ? 'moving' : 'info']);
+      b.section('Character'); b.chips('who', 'Copy the look from', WHO, { def: WHO[0] }); const mine = b.v.who === WHO[0];
+      if (mine) b.info('attach', 'Add your own picture to the chat first. It copies the face, hair and outfit. You can add more than one.');
+      b.text('person', mine ? 'Anything it must get right?' : 'Describe the character', mine ? { placeholder: 'One blue eye, one green' } : { placeholder: 'Silver hair, cat ears, black hoodie…', need: 'Describe the character.' });
+      b.text('outfit', 'Outfit', { placeholder: mine ? 'Empty keeps the outfit in your picture' : 'Black hoodie' }); b.text('extras', 'Extras', { placeholder: 'Headset, chain, glasses' });
+      b.section('Emotes'); if (moving) b.long('own', 'What should your GIF do?', { placeholder: 'My character spins, winks, then throws a heart', hint: 'Say it your way. Each new line makes one more GIF.' });
+      b.multi('emotes', moving ? 'Or pick ready ones' : 'Pick your emotes', Object.keys(EMOTES), most);
+      if (!moving) b.long('own', 'Your own emotes', { placeholder: 'One per line. Name: face and action\nRage quit: angry, throwing a controller' });
+      const n = countEmotes(b.v), g = grid(n);
+      if (!n) b.miss(moving ? 'Say what your GIF should do, or pick one.' : 'Pick or write at least one emote.'); else if (n > most) b.miss(`Use ${most} emotes at most. You have ${n}.`);
+      b.info('count', n && moving ? `${n} moving emote${n === 1 ? '' : 's'}.` : n ? `${n} emote${n === 1 ? '' : 's'}, ${g.columns} across and ${g.rows} down.${n > 9 ? ' Fewer on one sheet come out cleaner.' : ''}` : `Nothing picked yet. ${moving ? '1 or 2' : '4 to 9'} works best.`, 'Sheet');
+      b.chips('words', 'Words', LINES, { def: LINES[0] });
+      if (moving) {
+        b.section('Movement'); b.chips('method', 'How to make it move', METHODS, { def: METHODS[0], hint: b.v.method === METHODS[1] ? 'Best for acting, like a spin or a throw. The face can change a little.' : 'Best for a bounce, shake or sway. For acting, pick Draw each frame.' });
+        if (b.v.method === METHODS[1]) b.range('frames', 'Frames', 4, 9, 6, 'frames'); else b.range('frames', 'Frames', 8, 30, 12, 'frames');
+        b.chips('speed', 'Speed', Object.keys(SPEEDS), { def: 'Normal' }); b.info('loop', `Repeats every ${Number((b.v.frames / SPEEDS[b.v.speed]).toFixed(1))} seconds. Your AI must be able to run code to save the ${b.v.place === 'Discord stickers' ? 'APNG' : 'GIF'}. ChatGPT and Codex can.`);
+      }
+      b.section('Look'); b.chips('look', 'Art style', LOOKS, { def: 'Chibi' }); b.chips('edge', 'Outline', Object.keys(EDGES), { def: 'Thick dark line' });
+      b.chips('back', 'Background', Object.keys(BACKS), { def: 'See-through', hint: ['White', 'Green'].includes(b.v.back) ? 'Remove it before you upload.' : 'Some AIs can\'t do this. Then pick Green and cut it out.' }); finish(b); } },
     change: { title: 'Change a picture', note: 'New style, background or colours', icon: 'wand', send: 'Change my picture', form(b) {
       b.info('attach', 'Add your picture to the chat first. Then press the button.');
       b.multi('changes', 'What should change?', ['Art style', 'Background', 'Colours', 'Clean up mistakes', 'Remove text', 'Add text', 'New shape'], 4, { need: 'Pick what should change.' });
@@ -474,6 +495,7 @@ export function buildTaskRequest(key, input, offline) {
   const pictures = form.fields.filter(f => ['shot', 'attach'].includes(f.id)).length ? '\nThe picture is in this chat. If you can\'t see one, ask me for it first.' : '';
   const slow = form.state.ask === ASK[0] ? ' First ask me what you need with ask_user, one small question at a time, at most five.' : '';
   const agreed = studio === 'reverse' ? '\nI accepted the Reverse Engineer Studio agreement.' : '';
+  if (task.brief) blocks.push(`\nBrief for the image AI:\n${task.brief(form.state)}`);
   return [`${STUDIOS[studio].title}, ${task.title}:`, formSummary(form).filter(([k]) => k !== 'Take it slow').map(([k, v]) => `- ${k}: ${v}`).join('\n'), ...blocks, pictures, agreed,
     offline || `\nUse Creator Studio: call get_studio_rules with ${JSON.stringify({ task: key })} and follow those rules.${slow} Then show the result with show_result.`].filter(Boolean).join('\n');
 }

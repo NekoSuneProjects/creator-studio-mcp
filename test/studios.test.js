@@ -115,3 +115,18 @@ test('shop price is worked out', () => {
 test('safety gives urgent advice at once, and a release pack has every rule it needs', () => {
   assert.ok(field('safety.clicked', { did: ['I paid money'] }, 'bank')); assert.ok(!field('safety.clicked', { did: ['I opened a link'] }, 'bank')); assert.match(getStudioRules('release.pack'), /### youtube\.upload[\s\S]*### notify\.email/);
 });
+test('the emote maker writes a full brief', async () => {
+  const { EMOTES, grid } = await import('../src/emotes.js'), v = { emotes: ['Hype', 'Love'], own: 'Rage quit: throws a "controller"\n\nBoop', outfit: 'black hoodie' };
+  const brief = x => JSON.parse(buildTaskRequest('image.emotes', x).match(/Brief for the image AI:\n(\{[\s\S]*?\n\})/)[1]), b = brief(v);
+  assert.deepEqual(b.emotes_list.map(e => e.emote_name), ['Hype', 'Love', 'Rage quit', 'Boop']); assert.equal(b.emotes_list[2].description, 'throws a "controller"'); assert.equal(b.base_image_reference.overrides.outfit, 'black hoodie'); assert.match(b.style.format, /exactly 4 emotes, 2 across and 2 down/); assert.match(b.emotes_list[0].props_or_text, /HYPE/);
+  assert.equal(brief({ ...v, words: 'No words' }).emotes_list[0].props_or_text, 'None'); assert.equal(brief({ ...v, who: 'I have no picture', person: 'a fox' }).base_image_reference.character, 'a fox');
+  assert.match(buildTaskRequest('image.emotes', v), /picture is in this chat/); assert.ok(!JSON.stringify(b).includes('undefined'));
+  const all = Object.keys(EMOTES); assert.ok(all.every(k => EMOTES[k].length === 5 && EMOTES[k][4] && EMOTES[k][0] && EMOTES[k][1]));
+  assert.equal(getTaskForm('image.emotes', {}).ready, false); assert.equal(getTaskForm('image.emotes', v).ready, true); assert.equal(getTaskForm('image.emotes', { emotes: all.slice(0, 12), own: 'One more' }).ready, false); assert.equal(getTaskForm('image.emotes', { ...v, who: 'I have no picture' }).ready, false);
+  assert.equal(brief({ own: 'My character spins, winks, then waves' }).emotes_list[0].emote_name, 'My character spins'); assert.equal(getTaskForm('image.emotes', { type: 'Moving GIFs', own: 'spin and wink' }).ready, true);
+  const gif = { ...v, type: 'Moving GIFs' }, g1 = brief(gif), g2 = brief({ ...gif, method: 'Draw each frame', frames: 8, speed: 'Fast', place: 'Discord stickers' });
+  assert.equal(b.animation, undefined); assert.match(g1.animation.output, /GIF/); assert.equal(g1.animation.frames, 12); assert.match(g1.emotes_list[0].motion, /Bounces/); assert.ok(g1.emotes_list[2].motion);
+  assert.match(g2.animation.output, /^APNG, exactly 320x320/); assert.match(g2.style.format, /exactly 8 frames, 3 across and 3 down/); assert.equal(g2.animation.frames_per_second, 15); assert.equal(getTaskForm('image.emotes', { ...gif, own: 'a\nb\nc' }).ready, false);
+  assert.ok(field('image.emotes', startValues('image.emotes', { image: { who: 'No character' } }), 'attach'));
+  for (let n = 1; n <= 12; n++) { const g = grid(n); assert.ok(g.columns * g.rows >= n && g.columns * (g.rows - 1) < n); }
+});
