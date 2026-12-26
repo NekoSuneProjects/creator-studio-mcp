@@ -2,6 +2,15 @@
 
 Short lines in plain words. People see these inside the studio after an update, so add yours at the top.
 
+## 3.1.0
+- New Discord Studio: server setup, rules, welcomes, events and mod replies.
+- New VRChat Studio: avatar rank check, avatar and world pages, events, Unity help.
+- New Bug Fix Studio: paste an error and fix it one step at a time.
+- New Code Studio and Release Studio: plan an app, or a whole song or video launch.
+- New Read For Me and Planner: long text made short, and big jobs in small steps.
+- New Shop, Safety and Subtitle studios: product pages, scam checks and captions.
+- The main menu is now in groups.
+
 ## 3.0.0
 - Nine studios: Music, Image, Video, YouTube, Twitch, Communication, Grammar, Reverse Engineer and Notifications.
 - Each studio has its own saved settings.

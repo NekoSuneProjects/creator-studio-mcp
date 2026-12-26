@@ -1,11 +1,11 @@
 // Turns the studio list and the setup guides into plain HTML when the site is built, so the page reads fine without scripts.
-import { itemsOf, STUDIOS, taskOf } from '../src/studios.js';
+import { GROUPS, itemsOf, STUDIOS, taskOf } from '../src/studios.js';
 import { TASKS } from '../src/options.js';
 import { GUIDES, TOOLS } from './guides.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const idOf = name => `add-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-const studios = Object.entries(STUDIOS).filter(([id]) => id !== 'settings').map(([id, s]) =>
+const studios = Object.values(GROUPS).flat().filter(id => id !== 'settings').map(id => [id, STUDIOS[id]]).map(([id, s]) =>
   `<li><h3>${esc(s.title)}</h3><p>${esc(s.note)}</p><p class="items">${itemsOf(id).map(k => esc((taskOf(k) || TASKS[k.split('.')[1]]).title)).join(', ')}</p></li>`).join('');
 const code = text => `<div class="code"><pre tabindex="0"><code>${esc(text)}</code></pre><button type="button" class="copy">Copy</button></div>`;
 // A code block belongs to the step before it, so the numbers stay right.

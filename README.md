@@ -7,10 +7,20 @@ Clickable menus for creators, inside ChatGPT, Claude and other apps that support
 | Music | New songs, fixes, remixes and style tags for Suno, Udio, Constants and others |
 | Image | Thumbnails, album covers, character art, banners, stream screens |
 | Video | Music videos, AI clips, animations, lyric videos, storyboards |
+| VRChat | Avatar rank check, avatar and world pages, events, Unity and Blender help |
 | YouTube | Uploads, Shorts, live streams, current videos, playlists, analytics |
 | Twitch | Titles, tags, go-live alerts, clip names, channel page |
+| Discord | Server setup, rules, welcomes, events, mod replies, bots |
 | Communication | Correcting your words to what you mean, checking a message, understanding and replying |
 | Grammar | Spelling, grammar, better words, meanings and how to say them |
+| Release | One song or video in: cover, YouTube text, posts, email and a daily plan |
+| Shop | Product pages, names, prices and customer replies |
+| Subtitles | Captions, translations and words on screen |
+| Read For Me | Long emails, letters, contracts and forms made short |
+| Planner | Big jobs in small steps, and what to do next |
+| Safety | Scam and sponsor checks, and what to do if you clicked |
+| Code | App plans, build prompts and code explained |
+| Bug Fix | Errors, logs and bug reports, one step at a time |
 | Reverse Engineer | Turning an Android app into a PC app, server or Docker web app, and bringing back dead games |
 | Notifications | Posts and emails for new songs, videos and streams |
 | Settings | Artist name, text size, short answers, and starting choices for each studio |
@@ -82,7 +92,7 @@ You need Node.js 22 or 24, and about 1 GB of memory and 2 GB of disk, because it
 
 **2. Make the server.**
 - If you are a panel admin: in Nests, import `deploy/pterodactyl-egg.json`. Create a server with it and fill in Domain.
-- If you're not: use any Node.js egg. Set the main file to `start.js`.
+- If you use the standard Node.js egg: set the repo address, branch `main` and Auto Update `1`. Its startup line runs `ts-node` even for `.js` files, which can crash. Change it to `if [[ -d .git ]] && [[ {{AUTO_UPDATE}} == "1" ]]; then git pull; fi; exec node start.js`. Then make a `.env` file with your domain.
 
 **3. Upload.** In Files, upload `creator-studio.tar.gz` and unarchive it. `package.json` must be in the top folder. Press Start.
 
@@ -95,6 +105,8 @@ You need Node.js 22 or 24, and about 1 GB of memory and 2 GB of disk, because it
 | Problem | Fix |
 |---|---|
 | Invalid Host | The domain in `.env` or in the panel doesn't match, or the proxy doesn't pass on the Host |
+| Exit code 128 and no other text | The container couldn't start. Most often the port is in use or the allocation's IP is wrong. Look in `/var/log/pterodactyl/wings.log` |
+| "The import file must be a file of type" | You saved the GitHub page. Use the Raw button, or the file from this folder |
 | 502 Bad Gateway | Wrong address or port in Nginx, or the server is off |
 | ChatGPT or Claude can't connect | Use https with no port in the address. On Cloudflare, turn off bot checks for `/mcp` |
 
@@ -141,7 +153,7 @@ It needs an AI that can open files, such as Claude Code or Codex.
 |---|---|
 | Music AIs, plans and limits | `src/providers.js` |
 | Styles, speeds, menu choices, and what changes what | `src/options.js` |
-| All other studios and their choices | `src/studios.js` |
+| All other studios and their choices | `src/studios.js`, `src/more-studios.js` |
 | Their writing rules | `knowledge/studios.md` |
 | Song rules | `knowledge/SKILL.md` |
 | The check for AI-sounding text | `src/human.js` |

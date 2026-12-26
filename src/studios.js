@@ -1,5 +1,7 @@
 import { humanProblems } from './human.js';
 import { getForm, settle } from './options.js';
+import { RANKS, rankText, STATS } from './vrchat.js';
+import { checkSrt, MORE, MORE_SETTINGS } from './more-studios.js';
 
 // The main menu and every studio except the song forms, which are in options.js.
 // A task's `form` runs again after each choice, so a choice can add, remove or change the ones after it.
@@ -18,7 +20,7 @@ export const KINDS = {
   youtube_title: { name: 'YouTube title', max: 100 }, youtube_description: { name: 'YouTube description', max: 5000 }, youtube_tags: { name: 'YouTube tags', max: 500 },
   twitch_title: { name: 'Twitch title', max: 140 }, twitch_tags: { name: 'Twitch tags', max: 10 },
   discord: { name: 'Discord', max: 2000 }, x: { name: 'X', max: 280 }, bluesky: { name: 'Bluesky', max: 300 }, threads: { name: 'Threads', max: 500 },
-  instagram: { name: 'Instagram', max: 2200 }, tiktok: { name: 'TikTok', max: 2200 }, facebook: { name: 'Facebook' }, email: { name: 'Email' },
+  instagram: { name: 'Instagram', max: 2200 }, tiktok: { name: 'TikTok', max: 2200 }, facebook: { name: 'Facebook' }, srt: { name: 'SRT captions' }, discord_name: { name: 'Discord name', max: 100 }, discord_topic: { name: 'Discord channel topic', max: 1024 }, discord_event: { name: 'Discord event', max: 1000 }, email: { name: 'Email' },
 };
 const PLACES = ['discord', 'x', 'bluesky', 'threads', 'instagram', 'tiktok', 'facebook', 'email'].map(k => KINDS[k].name);
 
@@ -92,6 +94,18 @@ function post(b, label, placeholder) {
   b.chips('hook', 'Style', ['Friendly', 'Hype', 'Short and clear', 'Funny', 'Professional'], { def: 'Friendly' });
   b.chips('emoji', 'Emoji', ['None', 'A few', 'Lots'], { def: 'None' });
   if ((b.v.places || []).includes('Discord')) b.chips('ping', 'Discord ping', ['No ping', '@everyone', '@here', 'A role'], { def: 'No ping' });
+}
+
+// Bug Fix Studio
+const PACE = ['One step at a time', 'All steps at once'];
+const pace = b => b.chips('pace', 'How should it help?', PACE, { def: PACE[0] });
+const SYSTEMS = ['Windows', 'Linux', 'Mac', 'Phone', 'Website', 'Docker or Pterodactyl', 'Unity', 'Discord bot', 'A game', 'Something else'];
+function place(b) {
+  b.section('Where'); b.chips('where', 'Where does it happen?', SYSTEMS, { optional: true }); const w = b.v.where;
+  if (w === 'Phone') b.chips('phone', 'Which phone?', ['Android', 'iPhone'], { optional: true });
+  if (w === 'Docker or Pterodactyl') b.multi('seen', 'What do you see?', ['Exit code', 'Stuck on starting', 'Port or address error', 'Out of memory', 'Install failed'], 5);
+  if (w === 'Website') b.text('browser', 'Which browser?');
+  if (w && w !== 'Phone') b.text('app', w === 'Something else' ? 'What is it?' : 'App and version', { placeholder: 'Optional' });
 }
 
 // Reverse Engineer Studio
@@ -178,6 +192,30 @@ export const STUDIOS = {
     loop: { title: 'Visualiser loop', note: 'Moving background for a song', icon: 'refresh', send: 'Write my loop', form(b) {
       about(b, 'What should it show?', 'A cosy room, rain on the window…'); b.chips('look', 'Look', LOOKS, { def: 'Dark anime' }); shots(b); } },
   } },
+  vrchat: { title: 'VRChat Studio', note: 'Avatars, worlds, events and Unity help.', icon: 'headset', tasks: {
+    rank: { title: 'Avatar rank check', note: 'Why is it Very Poor?', icon: 'chart', send: 'Help me improve it', form(b) {
+      b.chips('platform', 'For', ['PC', 'Quest'], { def: 'PC', hint: b.v.platform === 'Quest' ? 'Quest limits also count for phones.' : '' });
+      for (const [id, s] of Object.entries(STATS)) b.text(id, s.name, { placeholder: 'From the VRChat SDK' });
+      const typed = Object.keys(STATS).some(id => b.v[id]?.trim());
+      b.info('rank', rankText(b.v.platform, b.v), 'Result');
+      if (!typed) b.miss('Type at least one number.');
+      b.chips('goal', 'I want', RANKS.slice(0, 4), { def: 'Good' }); b.multi('tools', 'I have', ['Blender', 'Unity', 'Only the avatar, no source file'], 3); } },
+    avatar: { title: 'Avatar page', note: 'Name, description and tags', icon: 'star', send: 'Write my avatar page', form(b) {
+      about(b, 'What is the avatar like?', 'Cat girl, silver hair, glowing hoodie'); b.text('name', 'Avatar name'); b.multi('features', 'It has', ['Toggles', 'Outfits', 'Face tracking', 'Full-body ready', 'Quest version', 'Dances', 'Sounds'], 7);
+      b.chips('from', 'Where is it from?', ['I made it', 'I bought it', 'Someone made it for me'], { def: 'I made it', hint: b.v.from === 'I made it' ? '' : 'Check that the seller lets you upload it as public.' });
+      if (b.v.from !== 'I made it') b.text('credit', 'Who made it?'); b.multi('need', 'What do you need?', ['Name ideas', 'Description', 'Tags', 'Shop page text'], 4, { need: 'Pick what you need.' }); } },
+    world: { title: 'World page', note: 'Description, tags and signs', icon: 'grid', send: 'Write my world page', form(b) {
+      about(b, 'What is the world?', 'A rooftop club with live music'); b.text('name', 'World name'); b.chips('kind', 'Kind', ['Hangout', 'Club', 'Game', 'Horror', 'Music video', 'Avatar world', 'Other'], { def: 'Hangout' });
+      if (b.v.kind === 'Horror') b.info('warn', 'Say if it has flashing lights or jump scares.'); b.multi('need', 'What do you need?', ['Name ideas', 'Description', 'Tags', 'Rules sign', 'Credits sign', 'How to play'], 6, { need: 'Pick what you need.' }); } },
+    event: { title: 'Event plan', note: 'Party, show or meetup', icon: 'bell', send: 'Plan my event', form(b) {
+      about(b, 'What is the event?', 'DJ night with two guests'); b.text('when', 'When?', { placeholder: 'Friday 8pm UK time' }); b.chips('kind', 'Kind', ['Music or DJ', 'Dance', 'Meetup', 'Game night', 'Photo shoot', 'Roleplay'], { def: 'Meetup' });
+      b.chips('join', 'Who can join?', ['Anyone', 'Group members', 'Friends'], { def: 'Group members' }); b.multi('need', 'What do you need?', ['Event text', 'Discord post', 'Timetable', 'Staff jobs', 'Rules', 'Reminder post'], 6, { need: 'Pick what you need.' }); } },
+    help: { title: 'Unity and Blender help', note: 'Fix it one step at a time', icon: 'gear', send: 'Help me fix it', form(b) {
+      b.long('problem', 'What is wrong?', { placeholder: 'My hair clips through my body…', need: 'Say what is wrong.' }); b.chips('app', 'In', ['Unity', 'Blender', 'In VRChat', 'Not sure'], { def: 'Unity' });
+      b.multi('area', 'It is about', ['Upload error', 'Toggles', 'PhysBones', 'Face or lip sync', 'Textures or shader', 'Weight paint', 'Quest version', 'Pink materials'], 4); b.text('version', 'App and SDK version', { placeholder: 'Optional' });
+      b.chips('pace', 'How should it help?', PACE, { def: PACE[0] }); } },
+    group: { title: 'Group and bio', note: 'Group page, posts and your bio', icon: 'chat', send: 'Write it', form(b) { about(b, 'What is it about?', 'A chill music group'); b.multi('need', 'What do you need?', ['Group description', 'Group rules', 'Group post', 'My bio', 'Status ideas'], 5, { need: 'Pick what you need.' }); } },
+  } },
   youtube: { title: 'YouTube Studio', note: 'Titles, Shorts, thumbnails, descriptions and tags.', icon: 'youtube', items: ['upload', 'shorts', 'live', 'improve', 'image.thumb', 'channel', 'playlist', 'stats', 'post', 'ideas', 'comments'], tasks: {
     upload: { title: 'Upload package', note: 'Title, description, tags', icon: 'upload', send: 'Write my upload package', form(b) {
       about(b, 'What is the video about?', 'What happens, and the best moment'); video(b);
@@ -233,6 +271,25 @@ export const STUDIOS = {
       about(b, 'Tell viewers about you', 'What you stream and when'); b.multi('need', 'What do you need?', ['Bio', 'About panel', 'Schedule', 'Chat rules', 'Donation panel', 'Chat commands'], 6, { need: 'Pick what you need.' }); } },
     plan: { title: 'Stream plan', note: 'What to do, hour by hour', icon: 'list', send: 'Plan my stream', form(b) { about(b, 'What do you want to do?', 'Play a game, then sing'); b.range('hours', 'Length', 1, 8, 3, 'hours'); b.multi('add', 'Add', ['Chat games', 'Breaks', 'Raid at the end', 'Clip moments', 'Topics to talk about'], 5); } },
   } },
+  discord: { title: 'Discord Studio', note: 'Server setup, rules, welcomes and events.', icon: 'hash', tasks: {
+    setup: { title: 'Plan my server', note: 'Channels, roles and permissions', icon: 'grid', send: 'Plan my server', form(b) {
+      about(b, 'What is the server for?', 'My music and streams'); b.chips('size', 'How big?', ['Just friends', 'Up to 100', '100 to 1,000', 'More than 1,000'], { def: 'Up to 100' }); b.chips('state', 'It is', ['New', 'Already running'], { def: 'New' });
+      if (b.v.state === 'Already running') b.long('now', 'Channels and roles now', { placeholder: 'One per line' });
+      b.multi('need', 'What do you need?', ['Channel list', 'Roles', 'Who can do what', 'Safety settings', 'Onboarding questions', 'Bots to look for'], 6, { need: 'Pick what you need.' }); } },
+    rules: { title: 'Rules', note: 'Short, clear and fair', icon: 'list', send: 'Write my rules', form(b) {
+      b.text('server', 'Server name'); b.range('count', 'How many rules', 3, 12, 7, 'rules'); b.multi('topics', 'Must cover', ['Be kind', 'No spam', 'No adverts', 'Adult content', 'Privacy', 'Voice chat', 'Self-promotion', 'Spoilers', 'Arguments'], 9);
+      b.chips('tone', 'Sound', ['Friendly', 'Serious', 'Funny'], { def: 'Friendly' }); b.chips('punish', 'What happens if someone breaks one?', ['Warn, mute, then ban', 'Staff decide', 'Leave it out'], { def: 'Warn, mute, then ban' }); } },
+    welcome: { title: 'Welcome message', note: 'First thing people read', icon: 'heart', send: 'Write my welcome', form(b) { b.text('server', 'Server name'); about(b, 'What should new people know?', 'Pick roles, say hi, read the rules'); b.multi('where', 'Where?', ['Welcome channel', 'Private message', 'Server description'], 3); b.chips('tone', 'Sound', ['Friendly', 'Serious', 'Funny'], { def: 'Friendly' }); } },
+    event: { title: 'Event or news', note: 'Posts that people read', icon: 'bell', send: 'Write my post', form(b) {
+      b.chips('kind', 'What is it?', ['Event', 'News', 'Giveaway', 'Poll'], { def: 'Event' }); about(b, 'What is happening?', 'Movie night in voice chat');
+      if (b.v.kind === 'Event') { b.text('when', 'When?', { placeholder: 'Friday 8pm UK time' }); b.text('place', 'Where?', { placeholder: 'Channel or link' }); }
+      if (b.v.kind === 'Giveaway') { b.text('prize', 'Prize'); b.text('ends', 'When does it end?'); } if (b.v.kind === 'Poll') b.range('answers', 'Answers', 2, 10, 4, 'answers');
+      b.chips('ping', 'Ping', ['No ping', '@everyone', '@here', 'A role'], { def: 'No ping' }); } },
+    mod: { title: 'Mod reply', note: 'Calm words for hard moments', icon: 'reply', send: 'Write my mod reply', form(b) {
+      b.long('happened', 'What happened?', { placeholder: 'What they did, and what you did', need: 'Say what happened.' }); b.chips('action', 'You want to', ['Warn', 'Mute', 'Kick or ban', 'Calm it down', 'Answer an appeal', 'Say sorry'], { def: 'Warn' });
+      b.chips('where', 'Where?', ['Private message', 'In the channel', 'Ticket'], { def: 'Private message', hint: b.v.where === 'In the channel' ? 'Telling someone off in public can make it worse.' : '' }); } },
+    bot: { title: 'Bot ideas', note: 'Commands and what they say', icon: 'code', send: 'Plan my bot', form(b) { about(b, 'What should the bot do?', 'Post when I go live, give roles'); b.multi('need', 'What do you need?', ['Command list', 'What the bot says', 'A build prompt for Claude Code or Codex', 'Permissions it needs'], 4, { need: 'Pick what you need.' }); } },
+  } },
   talk: { title: 'Communication Studio', note: 'Turn what you are trying to say into the right words.', icon: 'chat', items: ['say', 'check', 'understand', 'reply', 'repair', 'grammar.word'], tasks: {
     say: { title: 'Say what I mean', note: 'Correct my words to what I mean', icon: 'pen', send: 'Find my right words', form(b) {
       b.long('mine', 'Say it your way', { placeholder: 'Wrong words and spelling are fine', need: 'Write it your way first.' });
@@ -261,6 +318,15 @@ export const STUDIOS = {
     language: { title: 'Another language', note: 'Natural, not word for word', icon: 'text', send: 'Put it in that language', form(b) {
       b.long('mine', 'Your text', { need: 'Paste your text first.' }); b.chips('to', 'Into', [...LANGUAGES, 'Another one'], { def: 'English' }); if (b.v.to === 'Another one') b.text('other', 'Which language?', { need: 'Type the language.' });
       b.chips('tone', 'Sound', ['Friendly', 'Polite', 'Same as mine'], { def: 'Same as mine' }); } },
+  } },
+  fix: { title: 'Bug Fix Studio', note: 'What went wrong, and how to fix it step by step.', icon: 'bug', tasks: {
+    error: { title: 'I have an error', note: 'Paste it or show a screenshot', icon: 'bug', send: 'Help me fix it', form(b) {
+      b.chips('source', 'The error is', ['Text I can paste', 'A screenshot'], { def: 'Text I can paste' });
+      if (b.v.source === 'A screenshot') b.info('shot', 'Add the screenshot to the chat first. Then press the button.'); else b.long('error', 'Paste the error', { placeholder: 'All of it, even if it looks messy', need: 'Paste the error first.' });
+      b.info('secret', 'Hide passwords, tokens and keys first.'); place(b); b.text('doing', 'What were you doing?', { placeholder: 'I pressed Start' }); b.text('changed', 'What changed before it broke?', { placeholder: 'Optional. An update, a new setting…' }); pace(b); } },
+    broken: { title: 'It just does not work', note: 'No error to show', icon: 'search', send: 'Help me find it', form(b) { b.long('problem', 'What is wrong?', { placeholder: 'It opens, then closes', need: 'Say what is wrong.' }); b.text('expect', 'What should happen?'); place(b); b.chips('since', 'Did it work before?', ['Yes', 'No, never', 'Not sure'], { def: 'Yes' }); b.multi('tried', 'I already tried', ['Restart', 'Reinstall', 'Update', 'Another device', 'Nothing yet'], 5); b.chips('ask', 'Take it slow?', ASK, { def: ASK[0] }); pace(b); } },
+    log: { title: 'Read my log', note: 'Find the line that matters', icon: 'list', send: 'Read my log', form(b) { b.long('error', 'Paste the log', { need: 'Paste the log first.' }); b.info('secret', 'Hide passwords, tokens and keys first.'); place(b); b.chips('want', 'I want', ['What went wrong', 'What to do', 'Both'], { def: 'Both' }); } },
+    report: { title: 'Bug report', note: 'Tell the maker, clearly', icon: 'pen', send: 'Write my bug report', form(b) { b.text('app', 'Which app?', { need: 'Add the app name.' }); b.long('problem', 'What is wrong?', { need: 'Say what is wrong.' }); b.long('steps', 'How do you make it happen?', { placeholder: '1. Open it\n2. Press Play' }); b.chips('to', 'Where will you send it?', ['GitHub', 'Discord', 'Email', 'Support form'], { def: 'GitHub' }); } },
   } },
   reverse: { title: 'Reverse Engineer Studio', note: 'Turn an Android app into a PC app, server or web app.', icon: 'code', tasks: {
     convert: { title: 'Convert an app', note: 'APK to PC, server or Docker', icon: 'box', send: 'Convert my app', form(b) {
@@ -298,8 +364,12 @@ export const STUDIOS = {
     news: { title: 'News or update', note: 'Changes, breaks and events', icon: 'bell', send: 'Write my posts', form: b => post(b, 'What is the news?', 'No stream this week, back on Monday') },
     email: { title: 'Email', note: 'Subject and message', icon: 'mail', send: 'Write my email', form(b) { about(b, 'What is the email about?', 'Ask a label to listen to my song'); b.text('to', 'Who is it for?'); b.chips('hook', 'Style', ['Friendly', 'Professional', 'Short and clear'], { def: 'Professional' }); } },
   } },
+  ...MORE,
   settings: { title: 'Settings', note: 'Your names, reading size, and each studio.', icon: 'gear' },
 };
+
+/** The main menu in groups, so a long list is easier to read. */
+export const GROUPS = { Create: ['music', 'image', 'video', 'subtitle', 'vrchat'], Post: ['release', 'youtube', 'twitch', 'discord', 'notify', 'shop'], Words: ['talk', 'grammar', 'read'], Build: ['code', 'fix', 'reverse'], Everyday: ['planner', 'safety', 'settings'] };
 
 const MUSIC_KEYS = STUDIOS.music.items.filter(k => k.startsWith('music.'));
 /** Cards in one studio, as full keys such as "youtube.upload". */
@@ -323,13 +393,17 @@ export const SETTINGS = {
     if (b.v.who === 'Describe one') b.text('person', 'Describe the character', { placeholder: 'Silver hair, blue eyes, black hoodie…' }); b.chips('make', 'What do you want?', [NOW, PROMPT], start); } },
   video: { title: 'Video', form(b) { b.section('New videos'); b.chips('look', 'Look', LOOKS, start); b.chips('shape', 'Shape', SHAPES, start); b.select('tool', 'Which video AI?', VIDEO_AIS, { def: 'Not sure yet' });
     if (b.v.tool === 'Another video AI') b.text('other_tool', 'Its name or link'); b.chips('clip', 'Seconds per clip', ['5', '8', '10', '15'], start); } },
+  vrchat: { title: 'VRChat', form(b) { b.section('New projects'); b.chips('platform', 'Avatars for', ['PC', 'Quest'], start); b.chips('goal', 'Rank I want', RANKS.slice(0, 4), start); b.chips('pace', 'How should it help?', PACE, start); } },
   youtube: { title: 'YouTube', form(b) { b.section('Your channel'); b.text('channel', 'Channel name'); b.text('links', 'Links to add', { placeholder: 'They go in every description' }); b.section('New uploads'); b.chips('kind', 'What kind of video?', VIDEO_KINDS, start); b.chips('hook', 'Title style', HOOKS, start); b.chips('language', 'Language', LANGUAGES, start); } },
   twitch: { title: 'Twitch', form(b) { b.section('Your channel'); b.text('link', 'Your Twitch name or link'); b.section('New streams'); b.chips('kind', 'What are you streaming?', Object.keys(TWITCH), start);
     if (b.v.kind) b.multi('tags', 'Tags you always use', TWITCH[b.v.kind], 10); b.text('more_tags', 'Your own tags', { placeholder: 'No spaces, 25 letters at most' }); } },
+  discord: { title: 'Discord', form(b) { b.section('Your server'); b.text('server', 'Server name'); b.chips('tone', 'Sound', ['Friendly', 'Serious', 'Funny'], start); b.chips('ping', 'Ping', ['No ping', '@everyone', '@here', 'A role'], start); } },
   talk: { title: 'Communication', form(b) { b.section('New messages'); b.multi('tone', 'How should it sound?', TONES, 2); b.chips('ask', 'Take it slow?', ASK, { def: ASK[0] }); b.chips('place', 'Where do you talk most?', TALK_PLACES, start); } },
   grammar: { title: 'Grammar', form(b) { b.section('New text'); b.chips('strength', 'How much can change?', ['Only fix mistakes', 'Make it clearer too'], start); b.chips('why', 'Show what changed?', ['Yes, short', 'No'], start); } },
+  fix: { title: 'Bug Fix', form(b) { b.section('New problems'); b.chips('where', 'Where do you need help most?', SYSTEMS, start); b.chips('pace', 'How should it help?', PACE, start); } },
   reverse: { title: 'Reverse', form(b) { b.section('New projects'); b.chips('target', 'Turn it into', TARGETS, start); b.chips('language', 'Build it with', BUILD, start); } },
   notify: { title: 'Notifications', form(b) { b.section('New posts'); b.multi('places', 'Where do you post?', PLACES, 8); b.text('link', 'Your main link', { placeholder: 'https://…' }); b.chips('emoji', 'Emoji', ['None', 'A few', 'Lots'], start); } },
+  ...MORE_SETTINGS,
 };
 const MUSIC_IDS = ['artist', 'music_ai', 'other_ai', 'plan'];
 /** One settings page as a form. */
@@ -372,7 +446,9 @@ export function buildForm(task, input = {}) {
     range: (id, label, min, max, def, unit, extra) => add(id, 'range', label, number(v[id], min, max, def), { min, max, unit, ...extra }),
     // Stops the form, and says why, when a choice is not allowed.
     block: why => { blocked ||= why; fields.push({ section, id: `stop${fields.length}`, type: 'info', label: '', value: why, stop: true }); },
-    info: (id, value) => fields.push({ section, id, type: 'info', label: '', value }),
+    miss: why => { missing ||= why; },
+    // With a name, the line also goes into the message.
+    info: (id, value, name) => fields.push({ section, id, type: 'info', label: '', value, ...(name && { name }) }),
   };
   task.form(b);
   missing = blocked || missing;
@@ -381,13 +457,13 @@ export function buildForm(task, input = {}) {
 export const getTaskForm = (key, input) => buildForm(taskOf(key), input);
 
 /** Short label and value pairs. Long text is kept out, because it has its own block in the message. */
-export const formSummary = ({ fields }) => fields.filter(f => !['info', 'textarea'].includes(f.type) && (Array.isArray(f.value) ? f.value.length : f.value || f.value === 0))
-  .map(f => [f.label.replace(/\?$/, ''), Array.isArray(f.value) ? f.value.join(', ') : f.type === 'range' ? `${f.value} ${f.unit}` : String(f.value).trim()]);
+export const formSummary = ({ fields }) => fields.filter(f => (f.name || !['info', 'textarea'].includes(f.type)) && (Array.isArray(f.value) ? f.value.length : f.value || f.value === 0))
+  .map(f => [(f.name || f.label).replace(/\?$/, ''), Array.isArray(f.value) ? f.value.join(', ') : f.type === 'range' ? `${f.value} ${f.unit}` : String(f.value).trim()]);
 
 /** One line about the user that is added to every message. */
 export function aboutMe(prefs = {}, studio) {
   const p = settingsForm('general', prefs).state, line = (label, value) => typeof value === 'string' && value.trim() && `${label}: ${value.trim().slice(0, 300)}.`;
-  return [line('My name', p.name), !['talk', 'grammar'].includes(studio) && line('Artist name', prefs.music?.artist), studio === 'youtube' && line('YouTube channel', prefs.youtube?.channel), studio === 'twitch' && line('Twitch', prefs.twitch?.link),
+  return [line('My name', p.name), (!studio || ['music', 'image', 'video', 'youtube', 'twitch', 'notify', 'release', 'shop', 'subtitle'].includes(studio)) && line('Artist name', prefs.music?.artist), studio === 'youtube' && line('YouTube channel', prefs.youtube?.channel), studio === 'twitch' && line('Twitch', prefs.twitch?.link), studio === 'discord' && line('Discord server', prefs.discord?.server),
     p.spelling !== 'No preference' && `Use ${p.spelling} spelling.`, p.answers === 'Short lines' && 'I find long text hard to read. Use small words and short lines, one point per line.'].filter(Boolean).join(' ');
 }
 
@@ -411,6 +487,7 @@ export function checkResult({ task = '', title = '', parts = [], notes = [], emo
   for (const { kind, label, text } of parts) {
     const place = KINDS[kind], say = message => out.push(`${label}: ${message}`);
     if (!place) continue;
+    if (kind === 'srt') { checkSrt(text).forEach(say); continue; }
     if (kind === 'twitch_tags') {
       const tags = text.split(',').map(x => x.trim()).filter(Boolean);
       if (tags.length > 10) say(`Twitch allows 10 tags, this has ${tags.length}.`);
@@ -424,6 +501,6 @@ export function checkResult({ task = '', title = '', parts = [], notes = [], emo
     if (/_title$/.test(kind) && /[a-z]/i.test(text) && text.length > 12 && text === text.toUpperCase()) say('All capitals looks like spam. Use capitals for one word at most.');
     if (kind === 'instagram' && (text.match(/#[\p{L}\p{N}_]+/gu) || []).length > 5) say('Instagram allows 5 hashtags.');
   }
-  if (/^(talk|grammar)\./.test(task)) notes.forEach(n => { if (n.trim().split(/\s+/).length > 15) out.push(`Make this note shorter, 15 words at most: "${n}"`); });
+  if (/^(talk|grammar|fix|read|planner|safety)\./.test(task)) notes.forEach(n => { if (n.trim().split(/\s+/).length > 15) out.push(`Make this note shorter, 15 words at most: "${n}"`); });
   return [...new Set(out)];
 }

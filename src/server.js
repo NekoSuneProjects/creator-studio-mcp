@@ -7,7 +7,7 @@ import { humanProblems } from './human.js';
 import { checkSong } from './check.js';
 import { CHANGES } from './changes.js';
 import { getRules } from './rules.js';
-import { ALL_KEYS, checkResult, fieldsAsText, getTaskForm, itemsOf, KINDS, SETTINGS, STUDIO_KEYS, STUDIOS, taskOf } from './studios.js';
+import { ALL_KEYS, checkResult, fieldsAsText, getTaskForm, GROUPS, itemsOf, KINDS, SETTINGS, STUDIO_KEYS, STUDIOS, taskOf } from './studios.js';
 import { getStudioRules } from './studio-rules.js';
 
 const REPO = 'https://github.com/NekoSuneProjects/creator-studio-mcp';
@@ -47,7 +47,7 @@ export function createServer({ store } = {}) {
 
   registerAppTool(server, 'open_creator_studio', {
     title: 'Creator Studio',
-    description: 'Open the clickable menu: Music, Image, Video, YouTube, Twitch, Communication (wording, understanding messages, replies), Grammar (spelling, grammar, word help), Reverse Engineer (turn an Android app into a PC app or server, bring back a dead game) and Notifications. Use it when the user says "menu" or "open the studio", or wants one of these but gave few details. Fill in what you already know; never guess.',
+    description: 'Open the clickable menu: Music, Image, Video, YouTube, Twitch, Communication (wording, understanding messages, replies), Grammar (spelling, grammar, word help), Discord (server setup, rules, mod replies), VRChat (avatars, worlds, events), Bug Fix (errors and logs), Code (plan apps, build prompts), Release (full launch pack), Read For Me (long text made short), Planner (small steps), Shop (product pages, prices), Safety (scam checks), Subtitles, Reverse Engineer (turn an Android app into a PC app or server, bring back a dead game) and Notifications. Use it when the user says "menu" or "open the studio", or wants one of these but gave few details. Fill in what you already know; never guess.',
     inputSchema: z.object({
       studio: z.enum(Object.keys(STUDIOS)).optional().describe('Open this studio instead of the main menu.'),
       task: z.enum(ALL_KEYS).optional().describe('Open this form directly.'),
@@ -61,7 +61,7 @@ export function createServer({ store } = {}) {
   }, async args => {
     const given = Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined));
     const studio = args.task?.split('.')[0] || args.studio;
-    const menu = !studio ? Object.values(STUDIOS).map((s, i) => `${i + 1}. ${s.title}: ${s.note}`).join('\n')
+    const menu = !studio ? Object.entries(GROUPS).map(([group, ids]) => `${group}\n${ids.map(id => `- ${STUDIOS[id].title}: ${STUDIOS[id].note}`).join('\n')}`).join('\n\n')
       : args.task ? `${titleOf(args.task)}\n${args.task.startsWith('music.') ? textMenu({ ...args, task: args.task.slice(6) }) : fieldsAsText(getTaskForm(args.task).fields)}`
       : `${STUDIOS[studio].title}\n${itemsOf(studio).map((k, i) => `${i + 1}. ${titleOf(k)}`).join('\n')}`;
     return reply(`The clickable studio is open. If the user can see it, wait for their choice and don't repeat the menu. If this app can't show it, give them this menu as text, a few choices at a time:\n\n${menu}`,

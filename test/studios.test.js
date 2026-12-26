@@ -67,7 +67,7 @@ test('each studio has its own settings, and they fill in its forms', () => {
   assert.deepEqual(Object.keys(SETTINGS).slice(1), Object.keys(STUDIOS).filter(x => x !== 'settings'));
   // Every setting must do something: be a field in a form of that studio, or be sent with the message.
   for (const id of Object.keys(STUDIOS).filter(x => STUDIOS[x].tasks)) for (const f of settingsForm(id, { image: { who: 'Describe one' }, twitch: { kind: 'Music' }, video: { tool: 'Another video AI' } }).fields) {
-    const used = Object.keys(STUDIOS[id].tasks).some(t => getTaskForm(`${id}.${t}`, { who: 'Describe one', tool: 'Another video AI', kind: 'Song or music', idea: 'x' }).fields.some(x => x.id === f.id)); assert.ok(used, `${id}.${f.id}`);
+    const used = Object.keys(STUDIOS[id].tasks).some(t => getTaskForm(`${id}.${t}`, { who: 'Describe one', tool: 'Another video AI', kind: ['notify', 'youtube', 'twitch'].includes(id) ? 'Song or music' : undefined, idea: 'x', need: ['Social posts'] }).fields.some(x => x.id === f.id)); assert.ok(used, `${id}.${f.id}`);
   }
   let p = setSetting({}, 'image', 'look', 'Chibi'); p = setSetting(p, 'music', 'artist', 'Tester');
   assert.equal(field('image.cover', startValues('image.cover', p), 'look').value, 'Chibi'); assert.equal(field('image.cover', startValues('image.cover', p), 'artist').value, 'Tester');
@@ -93,4 +93,25 @@ test('offline messages carry the rules and call no tools', async () => {
 test('what is new can be read', async () => {
   const { CHANGES } = await import('../src/changes.js'), { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(CHANGES[0].version, version, 'add the new version to CHANGELOG.md'); assert.ok(CHANGES.every(c => c.text.length < 140));
+});
+test('the main menu groups hold every studio once', async () => {
+  const { GROUPS } = await import('../src/studios.js'); assert.deepEqual(Object.values(GROUPS).flat().sort(), Object.keys(STUDIOS).sort());
+});
+test('avatar ranks follow VRChat\'s table', async () => {
+  const { rankAvatar } = await import('../src/vrchat.js'), rank = (p, v) => rankAvatar(p, v)?.rank;
+  assert.equal(rank('PC', {}), undefined); assert.equal(rank('PC', { triangles: '32,000' }), 'Excellent'); assert.equal(rank('PC', { triangles: '32001' }), 'Good'); assert.equal(rank('PC', { triangles: '70k' }), 'Good'); assert.equal(rank('PC', { triangles: '70001' }), 'Very Poor');
+  assert.equal(rank('PC', { triangles: '1000', materials: '20' }), 'Poor'); assert.equal(rank('Quest', { triangles: '20000' }), 'Poor'); assert.equal(rank('Quest', { physbones: '0' }), 'Excellent'); assert.equal(rank('PC', { triangles: 'lots' }), undefined);
+  assert.deepEqual(rankAvatar('PC', { triangles: '90 000', bones: '10' }).causes, [{ name: 'Triangles', now: 90000, next: 70000, nextRank: 'Good' }]);
+  assert.match(buildTaskRequest('vrchat.rank', { triangles: '90000' }), /Result: PC rank: Very Poor/); assert.equal(getTaskForm('vrchat.rank', {}).ready, false);
+});
+test('Discord limits', () => { assert.equal(one('discord', 'a'.repeat(2001)).length, 1); assert.equal(one('discord_topic', 'a'.repeat(1024)).length, 0); assert.equal(one('discord_event', 'a'.repeat(1001)).length, 1); });
+test('captions are checked', () => {
+  const good = '1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:03,000 --> 00:00:05,500\nWorld'; assert.deepEqual(one('srt', good), []); assert.deepEqual(one('srt', good.replace(/\n/g, '\r\n')), []);
+  for (const bad of [good.replace('2\n', '3\n'), good.replace('00:00:03,000 -->', '00:00:02,000 -->'), good.replace('00:00:05,500', '00:00:02,500'), good.replace('00:00:05,500', '5.5'), good.replace('World', 'w'.repeat(43)), good.replace('World', '')]) assert.ok(one('srt', bad).length, bad);
+});
+test('shop price is worked out', () => {
+  assert.match(field('shop.price', { price: 10, fee: 10, sales: 20 }, 'keep').value, /£9\.00 each[\s\S]*£180\.00/); assert.match(field('shop.price', { money: 'Yen', price: 1500, fee: 0, sales: 2 }, 'keep').value, /¥1,500 each[\s\S]*¥3,000/); assert.match(buildTaskRequest('shop.price', { product: 'Hat' }), /Result: You keep/);
+});
+test('safety gives urgent advice at once, and a release pack has every rule it needs', () => {
+  assert.ok(field('safety.clicked', { did: ['I paid money'] }, 'bank')); assert.ok(!field('safety.clicked', { did: ['I opened a link'] }, 'bank')); assert.match(getStudioRules('release.pack'), /### youtube\.upload[\s\S]*### notify\.email/);
 });
