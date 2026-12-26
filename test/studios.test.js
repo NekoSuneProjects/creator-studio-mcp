@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { aboutMe, buildTaskRequest, checkResult, fieldsAsText, getTaskForm, itemsOf, SETTINGS, setSetting, settingsForm, startValues, STUDIO_KEYS, STUDIOS, taskOf } from '../src/studios.js';
+import { getStudioRules } from '../src/studio-rules.js';
+import { checkSong } from '../src/check.js';
+import { TASKS } from '../src/options.js';
+
+const field = (k, s, id) => getTaskForm(k, s).fields.find(f => f.id === id), one = (kind, text, task = 'youtube.upload') => checkResult({ task, parts: [{ label: 'P', text, kind }] });
+
+test('every choice in every form works and is clean', () => {
+  for (const key of STUDIO_KEYS) {
+    const seen = new Set(), queue = [{}];
+    while (queue.length) {
+      const s = queue.pop(), form = getTaskForm(key, s), all = JSON.stringify([form.fields, buildTaskRequest(key, s), fieldsAsText(form.fields)]);
+      assert.doesNotMatch(all, /undefined|\[object|NaN|\u2014|\p{Extended_Pictographic}/u, `${key} ${JSON.stringify(s)}`);
+      assert.equal(new Set(form.fields.map(f => f.id)).size, form.fields.length, `${key} has the same field twice`);
+      assert.ok(form.ready || form.missing);
+      for (const f of form.fields) for (const o of f.options || Object.values(f.groups || {}).flat()) {
+        const id = `${f.id}:${o}`; if (seen.has(id)) continue; seen.add(id);
+        const next = { ...form.state, [f.id]: f.type === 'multi' ? [o] : o }; assert.deepEqual(field(key, next, f.id).value, next[f.id]); queue.push(next);
+      }
+    }
+    assert.ok(getStudioRules(key).length > 900, key);
+  }
+});
+test('every card opens something, and every task with its own rules exists', () => {
+  for (const id of Object.keys(STUDIOS)) for (const k of itemsOf(id)) assert.ok(taskOf(k) || TASKS[k.split('.')[1]], k);
+  for (const [, k] of readFileSync(new URL('../knowledge/studios.md', import.meta.url), 'utf8').matchAll(/^### (\S+)/gm)) assert.ok(taskOf(k), k);
+});
+test('choices change other choices', () => {
+  assert.ok(field('twitch.title', { kind: 'VRChat' }, 'tags').options.includes('FullBodyTracking')); assert.ok(!field('twitch.title', { kind: 'Music' }, 'tags').options.includes('FullBodyTracking'));
+  assert.deepEqual(field('twitch.title', { kind: 'Music', tags: ['VR', 'DJ'] }, 'tags').value, ['DJ']);
+  assert.match(field('video.music', { minutes: 2, clip: '10' }, 'count').value, /12 clips/);
+  assert.ok(field('youtube.upload', {}, 'lyrics')); assert.ok(!field('youtube.upload', { kind: 'Gaming' }, 'lyrics')); assert.ok(field('youtube.upload', { kind: 'Gaming' }, 'game'));
+  assert.ok(field('notify.song', { places: ['Discord', 'X'] }, 'ping')); assert.match(field('notify.song', { places: ['X'] }, 'room').value, /280/); assert.ok(!field('notify.song', { places: ['X'] }, 'ping'));
+  assert.ok(field('talk.understand', { source: 'A screenshot' }, 'shot')); assert.ok(!field('talk.understand', { source: 'A screenshot' }, 'theirs'));
+});
+test('the button waits for what is needed', () => {
+  assert.equal(getTaskForm('talk.say', {}).ready, false); assert.equal(getTaskForm('talk.say', { mine: 'hi' }).ready, true);
+  assert.equal(getTaskForm('notify.song', { idea: 'x' }).missing, 'Pick where you will post it.');
+});
+test('wording help asks first, unless told not to', () => {
+  assert.match(buildTaskRequest('talk.say', { mine: 'x' }), /ask_user, one small question/); assert.doesNotMatch(buildTaskRequest('talk.say', { mine: 'x', ask: 'Just write it' }), /ask_user/);
+});
+test('grammar studio', () => {
+  assert.ok(!itemsOf('talk').includes('grammar.fix')); assert.equal(itemsOf('grammar')[0], 'grammar.fix'); assert.match(field('grammar.fix', { kind: 'Song lyrics' }, 'kind').hint, /rhymes/); assert.ok(field('grammar.language', { to: 'Another one' }, 'other'));
+  assert.equal(checkResult({ task: 'grammar.fix', notes: ['word '.repeat(16)] }).length, 1);
+});
+test('settings reach the message', () => {
+  assert.equal(aboutMe({}), ''); assert.match(aboutMe({ general: { answers: 'Short lines' }, music: { artist: 'Tester' } }, 'youtube'), /Tester[\s\S]*short lines/);
+  assert.equal(settingsForm('general', { general: { size: 'Huge' } }).state.size, 'Normal');
+});
+test('length checks', () => {
+  assert.deepEqual(one('youtube_title', 'a'.repeat(100)), []); assert.equal(one('youtube_title', 'a'.repeat(101)).length, 1);
+  assert.equal(one('youtube_description', 'é'.repeat(2501)).length, 1); assert.equal(one('youtube_description', 'a <b>').length, 1); assert.equal(one('youtube_title', 'THIS IS ALL SHOUTING').length, 1);
+  assert.deepEqual(one('twitch_tags', 'English, VRChat'), []); assert.equal(one('twitch_tags', Array(11).fill('a').join()).length, 1); assert.equal(one('instagram', '#a #b #c #d #e #f').length, 1);
+  assert.equal(checkResult({ task: 'talk.check', notes: ['word '.repeat(16)] }).length, 1);
+});
+test('writing that looks like an AI wrote it is caught', () => {
+  for (const bad of ['Big news \u2014 out now', 'One \u2013 two', '𝓗𝓮𝓵𝓵𝓸', 'New song 🎵', "Let's dive in"]) assert.equal(one(undefined, bad).length, 1, bad);
+  for (const good of ['Artist - Song | Frenchcore', 'Friday 8pm-10pm', 'It is out now.', 'ひかり', 'Beyoncé']) assert.deepEqual(one(undefined, good), [], good);
+  assert.deepEqual(checkResult({ parts: [{ label: 'P', text: 'New song 🎵' }], emoji: true }), []);
+  assert.equal(checkSong({ music_ai: 'Suno', title: 'Fire \u2014 Rain', style: 'pop' }).length, 1);
+});
+test('each studio has its own settings, and they fill in its forms', () => {
+  assert.deepEqual(Object.keys(SETTINGS).slice(1), Object.keys(STUDIOS).filter(x => x !== 'settings'));
+  // Every setting must do something: be a field in a form of that studio, or be sent with the message.
+  for (const id of Object.keys(STUDIOS).filter(x => STUDIOS[x].tasks)) for (const f of settingsForm(id, { image: { who: 'Describe one' }, twitch: { kind: 'Music' }, video: { tool: 'Another video AI' } }).fields) {
+    const used = Object.keys(STUDIOS[id].tasks).some(t => getTaskForm(`${id}.${t}`, { who: 'Describe one', tool: 'Another video AI', kind: 'Song or music', idea: 'x' }).fields.some(x => x.id === f.id)); assert.ok(used, `${id}.${f.id}`);
+  }
+  let p = setSetting({}, 'image', 'look', 'Chibi'); p = setSetting(p, 'music', 'artist', 'Tester');
+  assert.equal(field('image.cover', startValues('image.cover', p), 'look').value, 'Chibi'); assert.equal(field('image.cover', startValues('image.cover', p), 'artist').value, 'Tester');
+  assert.equal(field('video.music', startValues('video.music', p), 'look').value, 'Dark anime');
+  p = setSetting(setSetting(p, 'music', 'plan', 'Pro'), 'music', 'music_ai', 'AIVA'); assert.notEqual(p.music.plan, undefined); assert.equal(p.music.artist, 'Tester'); assert.equal(p.image.look, 'Chibi');
+});
+test('reverse engineer studio keeps to its limits', () => {
+  const ready = s => getTaskForm('reverse.game', s).ready, dead = { game: 'Old Closed Shooter', closed: '3 years ago or more', company: 'Closed too', copy: 'Yes', need: ['New server'] };
+  assert.equal(ready(dead), true);
+  for (const bad of [{ game: 'GTA 6' }, { game: 'gta' }, { game: 'Rockstar Games' }, { game: 'Fortnite' }, { closed: 'Still online' }, { closed: 'Less than 3 years ago' }, { company: 'Still open' }, { copy: 'No' }]) { const form = getTaskForm('reverse.game', { ...dead, ...bad }); assert.equal(form.ready, false, JSON.stringify(bad)); assert.ok(form.fields.some(f => f.stop)); }
+  assert.equal(ready({ ...dead, company: 'Still open, and gave permission' }), true);
+  const app = { name: 'My App', rights: 'I made it', target: 'Docker web app' };
+  assert.equal(getTaskForm('reverse.convert', app).ready, true); assert.equal(getTaskForm('reverse.convert', { ...app, rights: 'None of these' }).ready, false); assert.equal(getTaskForm('reverse.convert', { ...app, rights: undefined }).ready, false);
+  assert.ok(field('reverse.convert', app, 'reach')); assert.ok(!field('reverse.convert', { ...app, target: 'Windows app' }, 'reach')); assert.ok(field('reverse.convert', { ...app, target: 'Windows app' }, 'window'));
+  assert.equal(getTaskForm('reverse.device', { device: 'Lamp', owner: 'No' }).ready, false);
+  assert.match(buildTaskRequest('reverse.convert', app), /accepted the Reverse Engineer Studio agreement/); assert.doesNotMatch(buildTaskRequest('talk.say', { mine: 'x' }), /agreement/);
+  for (const key of ['reverse.convert', 'reverse.read', 'reverse.device', 'reverse.game']) assert.match(getStudioRules(key), /Never help with: games or online services that are still active, malware, backdoors/);
+});
+test('offline messages carry the rules and call no tools', async () => {
+  const { offlineRules } = await import('../src/human.js'), { buildRequest } = await import('../src/options.js'), { getRules } = await import('../src/rules.js');
+  for (const text of [buildTaskRequest('talk.say', { mine: 'helo' }, offlineRules(getStudioRules('talk.say'))), buildRequest({ style: 'Frenchcore' }, offlineRules(getRules({ style: 'Frenchcore' })))]) { assert.match(text, /tools are offline/); assert.doesNotMatch(text, /call get_\w+ with/); assert.ok(text.length > 3000 && text.length < 30000, String(text.length)); }
+});
+test('what is new can be read', async () => {
+  const { CHANGES } = await import('../src/changes.js'), { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(CHANGES[0].version, version, 'add the new version to CHANGELOG.md'); assert.ok(CHANGES.every(c => c.text.length < 140));
+});

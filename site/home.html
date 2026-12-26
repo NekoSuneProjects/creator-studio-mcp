@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Creator Studio: menus for creators, inside your AI</title>
+<meta name="description" content="Clickable menus for songs, pictures, videos, YouTube, Twitch, wording and grammar. Works in ChatGPT, Claude and other apps that support MCP."><meta name="color-scheme" content="light dark"><style>/*CSS*/</style></head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><a class="brand" href="/">Creator Studio</a><nav aria-label="Page"><a href="#studios">Studios</a><a href="#connect">Connect</a><a href="#tools">Tools</a><a href="/try">Try it</a></nav></header>
+<main id="main">
+<section class="hero">
+  <div>
+    <h1>Creator menus, right inside your AI chat</h1>
+    <p class="lead">Tap what you want. ChatGPT, Claude or your own AI writes it: songs, videos, YouTube, Twitch, and the right words when they're hard to find.</p>
+    <p class="label" id="address-label">MCP address</p>
+    <div class="code address"><pre tabindex="0" aria-labelledby="address-label"><code>{MCP}</code></pre><button type="button" class="copy">Copy</button></div>
+    <p class="actions"><a class="button" href="#connect">Add it to your AI</a></p>
+    <p class="quiet">Free and open source. No account and no API key.</p>
+  </div>
+  <figure><iframe src="/try?embed" title="Live demo of the Creator Studio menu"></iframe><figcaption>This is the real menu, so try it. There is no AI on this page. It shows the message your AI would get.</figcaption></figure>
+</section>
+<section id="studios"><h2>Nine studios, one menu</h2><ul class="studios"><!--STUDIOS--></ul>
+  <p class="quiet">It writes words and prompts for you to copy. It doesn't make audio or video, and it can't post for you. Converting an app needs an AI that can open files, such as Claude Code or Codex. Pictures come from your own AI, if it can make them.</p></section>
+<section id="connect"><h2>Add it to your AI</h2>
+  <p class="warn" id="local" hidden>You opened this page on your own computer. Apps on this computer can use the address as it is. ChatGPT and Claude on the web need a public address: run <code>npm run tunnel</code>, then open this page at the address it gives you.</p>
+  <div class="connect"><nav class="apps" aria-label="Pick your app"><!--NAV--></nav><div class="panels" aria-live="polite"><!--PANELS--></div></div>
+  <div class="saved"><h3>Public and private</h3><p>Anyone can use this address. There is no account and no API key. Your settings stay in your own browser or app, and this server doesn't save them.</p></div>
+</section>
+<section id="offline"><h2>Works offline too</h2><p class="lead">If this server is down, menus already open in your chat keep working. They send the writing rules along with your request.</p><p>You can also keep a copy as a file. Open it in your browser, tap your choices, and paste the text into any AI.</p><p class="actions"><a class="button" href="/offline" download>Download the offline copy</a></p></section>
+<section id="tools"><h2>Tools your AI gets</h2><div class="scroll"><table><tbody><!--TOOLS--></tbody></table></div></section>
+</main>
+<footer><p>Made by <a href="https://github.com/NekoSuneProjects">NekoSuneProjects</a>. MIT licence.</p><p>Not made or endorsed by the AI apps named here.</p></footer>
+<p id="status" role="status" aria-live="polite" class="sr"></p>
+<script>/*JS*/</script></body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "name": "creator-studio-mcp",
+  "version": "3.0.0",
+  "description": "Creator Studio as an MCP server: clickable menus for songs, pictures, videos, YouTube, Twitch and communication in ChatGPT, Claude and other MCP apps.",
+  "main": "src/main.js",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "prepare": "node scripts/build.js",
+    "start": "node src/main.js",
+    "panel": "node start.js",
+    "stdio": "node src/main.js --stdio",
+    "dev": "node scripts/build.js && node --watch src/main.js",
+    "pack": "node scripts/build.js && node scripts/pack.js",
+    "tunnel": "npx --yes cloudflared tunnel --url http://localhost:3001 --http-host-header localhost",
+    "test": "node scripts/build.js && node --test"
+  },
+  "author": "NekoSuneProjects",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/express": "^2.0.3",
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
+    "@modelcontextprotocol/node": "^2.1.3",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "express": "^5.3.0",
+    "zod": "^4.6.7",
+    "esbuild": "^0.28.2",
+    "@modelcontextprotocol/client": "^2.6.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20.12"
+  }
+}

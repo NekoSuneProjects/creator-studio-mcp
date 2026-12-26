@@ -1,0 +1,83 @@
+{
+    "_comment": "Creator Studio MCP server",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-26T00:00:00+00:00",
+    "name": "Creator Studio MCP",
+    "author": "eggs@example.com",
+    "description": "Creator Studio: an MCP server with clickable menus for ChatGPT, Claude and other AI apps.",
+    "features": null,
+    "docker_images": {
+        "Node.js 24": "ghcr.io/ptero-eggs/yolks:nodejs_24",
+        "Node.js 22": "ghcr.io/ptero-eggs/yolks:nodejs_22"
+    },
+    "file_denylist": [],
+    "startup": "exec node start.js",
+    "config": {
+        "files": "{}",
+        "startup": "{\"done\": \"Creator Studio is running\"}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\nmkdir -p /mnt/server\ncd /mnt/server\napt-get update -qq && apt-get install -y -qq git ca-certificates >/dev/null\nREPO=\"${GIT_REPO:-https://github.com/NekoSuneProjects/creator-studio-mcp.git}\"\nif git clone --quiet --depth 1 --branch \"${GIT_BRANCH:-main}\" -- \"$REPO\" /tmp/studio; then\n  cp /tmp/studio/start.js .\n  printf '{\"type\":\"module\",\"private\":true}\\n' > package.json\n  echo \"Ready. Press Start.\"\nelse\n  echo \"GitHub could not be read. Upload the Creator Studio files, unpack them, and press Start.\"\nfi\nexit 0",
+            "container": "node:24-bookworm-slim",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Domain",
+            "description": "Your domain without https, such as mcp.example.com. Visitors on any other address are refused.",
+            "env_variable": "PUBLIC_HOST",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200",
+            "field_type": "text"
+        },
+        {
+            "name": "GitHub repository",
+            "description": "Where updates come from.",
+            "env_variable": "GIT_REPO",
+            "default_value": "https://github.com/NekoSuneProjects/creator-studio-mcp.git",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:200",
+            "field_type": "text"
+        },
+        {
+            "name": "Branch",
+            "description": "The branch to follow.",
+            "env_variable": "GIT_BRANCH",
+            "default_value": "main",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:100",
+            "field_type": "text"
+        },
+        {
+            "name": "Seconds between checks",
+            "description": "How often to look for updates.",
+            "env_variable": "UPDATE_SECONDS",
+            "default_value": "60",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:30|max:86400",
+            "field_type": "text"
+        },
+        {
+            "name": "Automatic updates",
+            "description": "1 is on, 0 is off.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:0,1",
+            "field_type": "text"
+        }
+    ]
+}

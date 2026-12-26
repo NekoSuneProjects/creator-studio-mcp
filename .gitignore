@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+.env
+creator-studio.tar.gz
+.creator-studio
+.app/
