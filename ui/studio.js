@@ -10,7 +10,7 @@ import { aboutMe, AGREEMENT, buildTaskRequest, formSummary, getTaskForm, GROUPS,
 // alone: this is the offline file, opened without an AI app around it.
 const BUILD = '__BUILD__', carried = window.creatorStudio, alone = 'offline' in document.documentElement.dataset;
 const main = document.getElementById('app'), status = document.getElementById('status'), bar = document.getElementById('bar');
-const app = carried?.app || new App({ name: 'Creator Studio', version: '3.1.0' });
+const app = carried?.app || new App({ name: 'Creator Studio', version: '3.1.1' });
 // state: the song form. work: what the user picked in every other form, by task key. prefs: settings, by page.
 // studio and key: what is open. page: which settings page. keeps: the server can save settings on this computer.
 let state = settle({}), work = {}, prefs = {}, screen = 'home', studio, key, page_ = 'general', keeps = false, shown, version = '', timer, saver;
@@ -185,7 +185,7 @@ const heading = (title, { back, name = 'grid', pill, sub, gear } = {}) => el('he
 function drawHome() {
   const item = (name, title, note, onclick, id) => el('li', {}, el('button', { type: 'button', id, onclick }, el('span', { className: 'icon' }, icon(name)), el('div', {}, el('b', {}, title), el('small', {}, note)), icon('next')));
   main.replaceChildren(heading('Creator Studio', { sub: `By NekoSuneProjects${version && ` · v${version}`}` }),
-    ...Object.entries(GROUPS).map(([group, ids]) => el('section', { className: 'group' }, el('h2', {}, group), el('ul', { className: 'menu' }, ids.map(id => { const s = STUDIOS[id]; return item(s.icon, s.title, s.note, () => { if (id === 'settings') { studio = id; openSettings('general'); } else go('studio', { studio: id }); }, `studio-${id}`); })))));
+    ...Object.entries(GROUPS).map(([group, ids]) => el('section', { className: 'group' }, el('h2', {}, group), el('ul', { className: 'menu' }, ids.map(id => { const s = STUDIOS[id]; return item(s.icon, s.title, s.note, () => { if (id === 'settings') { studio = id; openSettings('general'); } else go('studio', { studio: id }); }, `studio-${id}`); }), ids.includes('settings') && item('refresh', 'Check for updates', 'See if new menus are out.', checkUpdates, 'check-updates')))));
 }
 const drawFields = (fields, from) => {
   const sections = new Map();
@@ -349,6 +349,8 @@ async function checkUpdates() {
   if (alone) { say(`This is an offline copy (${BUILD}). Download it again to update.`); return; }
   say('Checking…'); later = false;
   const r = await look(); say(!r ? 'Could not reach the server. Offline mode is on.' : r.build !== BUILD ? 'New menus are out. Press Update now at the top.' : r.message);
+  // Take the user to the button, because it is at the top and this menu is long.
+  document.getElementById('update')?.focus();
 }
 
 function theme(ctx = {}) {

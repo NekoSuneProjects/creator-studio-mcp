@@ -2,6 +2,9 @@
 
 Short lines in plain words. People see these inside the studio after an update, so add yours at the top.
 
+## 3.1.1
+- The main menu now has a "Check for updates" button.
+
 ## 3.1.0
 - New Discord Studio: server setup, rules, welcomes, events and mod replies.
 - New VRChat Studio: avatar rank check, avatar and world pages, events, Unity help.
